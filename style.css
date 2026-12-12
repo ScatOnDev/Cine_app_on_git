@@ -317,6 +317,32 @@ body {
 }
 
 /* Cellule sélectionnée — pas de gros bouton, juste un soulignement */
+.period-all-btn {
+  align-self: flex-end;
+  margin-top: auto;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-dim);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-family: inherit;
+}
+
+/* "Toutes" reste visible à gauche même quand la frise défile vers les années récentes. */
+.period-group.period-all {
+  justify-content: flex-end;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding-right: 4px;
+}
+
+.period-all-btn.is-selected,
 .period-cell.is-selected {
   color: hsl(45 100% 70%);
   border-color: hsl(45 90% 50%);

@@ -456,17 +456,36 @@ function formatEndBreakpoint(idx) {
 // état de la sélection des cases
 let periodMinIdx = 0;
 let periodMaxIdx = 0;
+// Dernière case ou année cliquée sans Shift : point de départ d'un Shift+clic.
+let periodAnchor = { min: 0, max: 0 };
+
+// Sélectionne [first, last]. Avec Shift, étend la sélection depuis le dernier
+// clic (comme dans un explorateur de fichiers) pour couvrir plusieurs années.
+function selectPeriod(first, last, extend) {
+  if (extend) {
+    periodMinIdx = Math.min(periodAnchor.min, first);
+    periodMaxIdx = Math.max(periodAnchor.max, last);
+  } else {
+    periodMinIdx = first;
+    periodMaxIdx = last;
+    periodAnchor = { min: first, max: last };
+  }
+  renderPeriodCells(false);
+  saveFilters();
+  search(1);
+}
 
 function initDateRange() {
   dateBreakpoints = buildSemesterBreakpoints();
-  // Sélection initiale = dernier semestre
-  const lastSemIdx = dateBreakpoints.length - 1;
-  periodMinIdx = lastSemIdx >= 0 ? lastSemIdx : 0;
-  periodMaxIdx = periodMinIdx;
+  // Sélection initiale = semestre précédent + semestre en cours
+  const lastSemIdx = Math.max(dateBreakpoints.length - 1, 0);
+  periodMaxIdx = lastSemIdx;
+  periodMinIdx = Math.max(lastSemIdx - 1, 0);
+  periodAnchor = { min: periodMinIdx, max: periodMaxIdx };
   renderPeriodCells();
 }
 
-function renderPeriodCells() {
+function renderPeriodCells(scrollToSelection = true) {
   const container = document.getElementById("periodCells");
   if (!container) return;
   const total = dateBreakpoints.length;
@@ -513,37 +532,41 @@ function renderPeriodCells() {
     html += `<div class="period-group">${yearHtml}<div class="period-group-cells">${cellsHtml}</div></div>`;
   });
 
-  container.innerHTML = html;
+  // Bouton "Toutes" : toute la frise, de 2005 à aujourd'hui.
+  const allSelected = total > 0 && periodMinIdx === 0 && periodMaxIdx === total - 1;
+  const allHtml = `<div class="period-group period-all"><button type="button" class="period-all-btn${allSelected ? " is-selected" : ""}" title="Toutes les périodes">Toutes</button></div>`;
+  container.innerHTML = allHtml + html;
 
-  // Listener : clic sur une cellule S1/S2
+  container.querySelector(".period-all-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    selectPeriod(0, Math.max(total - 1, 0), false);
+  });
+
+  // Shift+clic : empêcher la sélection du texte de la frise.
+  container.onmousedown = (e) => {
+    if (e.shiftKey) e.preventDefault();
+  };
+
+  // Listener : clic sur une cellule S1/S2 (Shift+clic = plage)
   container.querySelectorAll(".period-cell").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const idx = Number(btn.dataset.idx);
-      periodMinIdx = idx;
-      periodMaxIdx = idx;
-      renderPeriodCells();
-      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-      saveFilters();
-      search(1);
+      selectPeriod(idx, idx, e.shiftKey);
     });
   });
 
-  // Listener : clic sur l'année → sélectionne S1 ET S2
+  // Listener : clic sur l'année → sélectionne S1 ET S2 (Shift+clic = plage d'années)
   container.querySelectorAll(".period-year-label[data-first-idx]").forEach(lbl => {
     lbl.addEventListener("click", (e) => {
       e.stopPropagation();
-      periodMinIdx = Number(lbl.dataset.firstIdx);
-      periodMaxIdx = Number(lbl.dataset.lastIdx);
-      renderPeriodCells();
-      lbl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
-      saveFilters();
-      search(1);
+      selectPeriod(Number(lbl.dataset.firstIdx), Number(lbl.dataset.lastIdx), e.shiftKey);
     });
   });
 
-  // Scroll vers la sélection au chargement
-  const selectedBtn = container.querySelector(".is-selected");
+  // Scroll vers la sélection (au chargement seulement : après un clic, la
+  // frise ne bouge pas, pour enchaîner facilement un Shift+clic)
+  const selectedBtn = scrollToSelection && container.querySelector(".period-cell.is-selected");
   if (selectedBtn) {
     setTimeout(() => selectedBtn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }), 50);
   }
@@ -1740,14 +1763,14 @@ function setSortBy(value) {
 }
 
 function saveFilters() {
-  // Le tri (sortBy/sortDir) n'est volontairement pas persisté ici : voir init().
+  // Seuls les genres exclus, la note minimale et le tri sont repris à
+  // l'ouverture suivante. Films/Séries, pays et période repartent toujours de
+  // leurs valeurs par défaut (voir init()).
   const filters = {
-    mediaType: getMediaType(),
     excludedGenreIds: getExcludedGenreIds(),
     noteMin: document.getElementById("noteMin").value,
-    dateMinIdx: periodMinIdx,
-    dateMaxIdx: periodMaxIdx,
-    activeQuickCountry: activeQuickCountry,
+    sortBy: getSortBy(),
+    sortDir: getSortDir(),
   };
   localStorage.setItem("cineFilters", JSON.stringify(filters));
 }
@@ -2107,52 +2130,21 @@ function initDragAndDrop() {
     initSettings();
     return;
   }
-  const saved = loadFilters();
-  if (saved && saved.mediaType) {
-    setMediaType(saved.mediaType);
-  }
+  // À chaque ouverture : Films, aucun pays, semestre précédent + semestre en
+  // cours. Genres exclus, note minimale et tri reprennent le dernier choix ;
+  // au tout premier lancement, aucun filtre (ni note, ni genre exclu).
+  const saved = loadFilters() || {};
+  setMediaType("movie");
   restoreCountryOrder();
   initDragAndDrop();
-  // Le tri n'est jamais persisté d'une session à l'autre : chaque rechargement
-  // repart sur "par Date" (contrairement aux autres filtres, restaurés ci-dessous).
-  setSortBy("date");
-  setSortDir("desc");
+  setSortBy(saved.sortBy === "note" ? "note" : "date");
+  setSortDir(saved.sortDir === "asc" ? "asc" : "desc");
   await populateGenres();
   initDateRange();
-  if (saved) {
-    if (saved.excludedGenreIds) {
-      setSelectedGenreIds(saved.excludedGenreIds);
-    } else {
-      setSelectedGenreIds([]);
-    }
-    if (saved.noteMin !== undefined) {
-      document.getElementById("noteMin").value = saved.noteMin;
-    } else {
-      document.getElementById("noteMin").value = "7";
-    }
-
-    if (saved.dateMinIdx !== undefined) periodMinIdx = Number(saved.dateMinIdx);
-    if (saved.dateMaxIdx !== undefined) periodMaxIdx = Number(saved.dateMaxIdx);
-    // S'assurer que les bornes sont valides
-    const maxBp = dateBreakpoints.length - 1;
-    if (periodMinIdx < 0 || periodMinIdx > maxBp) periodMinIdx = 0;
-    if (periodMaxIdx < periodMinIdx || periodMaxIdx > maxBp) periodMaxIdx = maxBp;
-    renderPeriodCells();
-
-    if (saved.activeQuickCountry !== undefined) {
-      activeQuickCountry = saved.activeQuickCountry;
-      updateQuickCountriesUI();
-    }
-  } else {
-    // Premier lancement (first launch) : note minimum à 7 par défaut
-    document.getElementById("noteMin").value = "7";
-
-    // Premier lancement : sélection par défaut = dernier semestre complet
-    const lastSemIdx = dateBreakpoints.length - 2;
-    periodMinIdx = lastSemIdx >= 0 ? lastSemIdx : 0;
-    periodMaxIdx = periodMinIdx;
-    renderPeriodCells();
-  }
+  setSelectedGenreIds(Array.isArray(saved.excludedGenreIds) ? saved.excludedGenreIds : []);
+  document.getElementById("noteMin").value = saved.noteMin || "";
+  activeQuickCountry = null;
+  updateQuickCountriesUI();
   
   await initLibrary();
   initSettings();
