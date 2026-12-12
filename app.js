@@ -615,7 +615,13 @@ async function populateGenres() {
   const menu = document.getElementById("genreMenu");
   try {
     const genres = await fetchGenres(mediaType);
-    genreNameMap = Object.fromEntries(genres.map((g) => [g.id, g.name]));
+    // Les noms de genres des deux types (films et séries) servent aux fiches :
+    // la recherche par titre et la bibliothèque mélangent films et séries.
+    let otherGenres = [];
+    try {
+      otherGenres = await fetchGenres(mediaType === "movie" ? "tv" : "movie");
+    } catch (e) {}
+    genreNameMap = Object.fromEntries([...otherGenres, ...genres].map((g) => [g.id, g.name]));
     menu.innerHTML = genres
       .map(
         (g) => `
@@ -714,7 +720,8 @@ function buildApiUrl(mediaType, page) {
       page: String(page),
       include_adult: "false"
     });
-    return `${TMDB_BASE}/search/${mediaType}?${params.toString()}`;
+    // Recherche par titre : films ET séries à la fois, quel que soit le choix Films/Séries.
+    return `${TMDB_BASE}/search/multi?${params.toString()}`;
   }
   return buildDiscoverUrl(mediaType, page);
 }
@@ -763,7 +770,10 @@ function renderResults(items, mediaType, append) {
     }
     resultsEl.innerHTML = "";
   }
-  items.forEach((item) => resultsEl.appendChild(renderCard(item, mediaType)));
+  // La recherche multi renvoie aussi des personnes : seuls les films et séries sont affichés.
+  items
+    .filter((item) => !item.media_type || item.media_type === "movie" || item.media_type === "tv")
+    .forEach((item) => resultsEl.appendChild(renderCard(item, item.media_type || mediaType, false, Boolean(item.media_type))));
   refreshCardVisibility("results");
 }
 
@@ -927,7 +937,7 @@ function refreshCardVisibility(containerId) {
   }
 }
 
-function renderCard(item, mediaType, inLibrary = false) {
+function renderCard(item, mediaType, inLibrary = false, showType = false) {
   const title = item.title || item.name;
   const originalTitle = item.original_title || item.original_name || title;
   const date = item.release_date || item.first_air_date;
@@ -965,7 +975,7 @@ function renderCard(item, mediaType, inLibrary = false) {
             Déjà retenu
           </span>
         </div>
-        <p class="meta">${dateLabel} · ⭐ <span class="note-value">${note}</span><span class="country-meta"></span></p>
+        <p class="meta">${showType ? `<span class="type-chip">${mediaType === "tv" ? "📺 Série" : "🎬 Film"}</span> ` : ""}${dateLabel} · ⭐ <span class="note-value">${note}</span><span class="country-meta"></span></p>
         <div class="genre-chips">${genreNames.map((n) => `<span class="genre-chip">${escapeHtml(n)}</span>`).join("")}</div>
         <p class="quality" hidden></p>
         <div class="card-main">
