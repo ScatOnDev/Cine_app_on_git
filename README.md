@@ -75,13 +75,14 @@ Il n'y a **pas de compte ni de serveur** : tout reste chez vous.
 | Bibliothèque | Dans le navigateur, et dans votre fichier `cine-liste.json` s'il est connecté |
 
 Boutons de l'onglet *Ma bibliothèque* :
-- **💾 Sauvegarder ma sélection** : verse vos films dans `cine-liste.json` **sans rien écraser**. Seuls les films qui n'y sont pas encore sont ajoutés.
-- **⬆ Importer** : remplace la bibliothèque par le contenu d'un fichier JSON.
-- **📁 Connecter** / **🆕 Nouveau fichier** : lier un fichier existant ou en créer un.
+- **📁 Connecter** : lier un `cine-liste.json` existant (ses films s'affichent).
+- **🆕 Nouveau fichier** : créer un nouveau fichier à l'endroit choisi ; les films déjà présents dans le navigateur y sont versés, puis il devient le fichier connecté.
+
+Sous Firefox et Safari, qui ne peuvent pas se lier à un fichier, ces deux boutons sont remplacés par **💾 Sauvegarder ma sélection** (téléchargement du fichier) et **⬆ Importer**.
 
 ⚠️ **Les données du navigateur sont propres à chaque appareil et chaque navigateur.** Pour retrouver votre bibliothèque ailleurs (ou si vous videz les données du navigateur), gardez votre fichier `cine-liste.json` et reconnectez-le ou importez-le.
 
-**Navigateurs** : Chrome et Edge pour la liaison directe avec un fichier. Sous Firefox et Safari, tout fonctionne, mais « Sauvegarder ma sélection » télécharge le fichier au lieu de le mettre à jour.
+**Navigateurs** : Chrome et Edge (ordinateur et Android) pour la liaison directe avec un fichier. Sous Firefox et Safari, tout fonctionne, mais la bibliothèque se sauvegarde par téléchargement et se recharge par import.
 
 ---
 
