@@ -694,10 +694,9 @@ function buildDiscoverUrl(mediaType, page) {
   const minIdx = getPeriodMinIdx();
   const maxIdx = getPeriodMaxIdx();
   if (dateBreakpoints.length) {
-    // borne basse : début du semestre min (sauf si c'est le tout premier)
-    if (minIdx > 0) {
-      params.set(`${dateField}.gte`, formatISODate(dateBreakpoints[minIdx]));
-    }
+    // borne basse : début du semestre min, toujours posée (« Toutes » = depuis
+    // 2005, pas depuis les débuts du cinéma)
+    params.set(`${dateField}.gte`, formatISODate(dateBreakpoints[minIdx]));
     // borne haute : fin réelle du semestre max (pas son début)
     const endDate = getPeriodEndDate(maxIdx);
     const today = new Date();
@@ -849,7 +848,7 @@ function refreshCardVisibility(containerId) {
     let matchesDate = true;
     if (!isLibrary && dateBreakpoints.length && card.dataset.date) {
       const cardDate = card.dataset.date;
-      if (minIdx > 0) {
+      {
         const minDateStr = formatISODate(dateBreakpoints[minIdx]);
         if (cardDate < minDateStr) matchesDate = false;
       }
@@ -861,7 +860,7 @@ function refreshCardVisibility(containerId) {
         if (cardDate > maxDateStr) matchesDate = false;
       }
     } else if (!isLibrary && dateBreakpoints.length && !card.dataset.date) {
-      if (minIdx > 0) matchesDate = false;
+      matchesDate = false;
     }
 
     const passesAllFilters = ignoreFilters || (!isExcludedCountry && !hasExcludedGenre && matchesNote && matchesDate);
