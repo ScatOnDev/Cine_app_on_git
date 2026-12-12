@@ -318,8 +318,7 @@ body {
 
 /* Cellule sélectionnée — pas de gros bouton, juste un soulignement */
 .period-all-btn {
-  align-self: flex-end;
-  margin-top: auto;
+  white-space: nowrap;
   height: 26px;
   padding: 0 0.5rem;
   border-radius: 4px;
@@ -334,6 +333,9 @@ body {
 
 /* "Toutes" reste visible à gauche même quand la frise défile vers les années récentes. */
 .period-group.period-all {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 4px;
   justify-content: flex-end;
   position: sticky;
   left: 0;

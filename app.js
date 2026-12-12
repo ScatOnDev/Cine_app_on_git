@@ -458,10 +458,13 @@ let periodMinIdx = 0;
 let periodMaxIdx = 0;
 // Dernière case ou année cliquée sans Shift : point de départ d'un Shift+clic.
 let periodAnchor = { min: 0, max: 0 };
+// Bouton « ∞ Sans limite » : aucune borne de date (avant 2005 compris).
+let periodUnlimited = false;
 
 // Sélectionne [first, last]. Avec Shift, étend la sélection depuis le dernier
 // clic (comme dans un explorateur de fichiers) pour couvrir plusieurs années.
-function selectPeriod(first, last, extend) {
+function selectPeriod(first, last, extend, unlimited = false) {
+  periodUnlimited = unlimited;
   if (extend) {
     periodMinIdx = Math.min(periodAnchor.min, first);
     periodMaxIdx = Math.max(periodAnchor.max, last);
@@ -532,14 +535,14 @@ function renderPeriodCells(scrollToSelection = true) {
     html += `<div class="period-group">${yearHtml}<div class="period-group-cells">${cellsHtml}</div></div>`;
   });
 
-  // Bouton "Toutes" : toute la frise, de 2005 à aujourd'hui.
-  const allSelected = total > 0 && periodMinIdx === 0 && periodMaxIdx === total - 1;
-  const allHtml = `<div class="period-group period-all"><button type="button" class="period-all-btn${allSelected ? " is-selected" : ""}" title="Toutes les périodes">Toutes</button></div>`;
+  // Bouton de début de frise « ∞ Sans limite » : aucune borne de date
+  // (films d'avant 2005 compris).
+  const allHtml = `<div class="period-group period-all"><button type="button" class="period-all-btn period-unlimited-btn${periodUnlimited ? " is-selected" : ""}" title="Toutes les dates, sans limite (avant 2005 compris)">∞ Sans limite</button></div>`;
   container.innerHTML = allHtml + html;
 
-  container.querySelector(".period-all-btn").addEventListener("click", (e) => {
+  container.querySelector(".period-unlimited-btn").addEventListener("click", (e) => {
     e.stopPropagation();
-    selectPeriod(0, Math.max(total - 1, 0), false);
+    selectPeriod(0, Math.max(total - 1, 0), false, true);
   });
 
   // Shift+clic : empêcher la sélection du texte de la frise.
@@ -693,7 +696,7 @@ function buildDiscoverUrl(mediaType, page) {
 
   const minIdx = getPeriodMinIdx();
   const maxIdx = getPeriodMaxIdx();
-  if (dateBreakpoints.length) {
+  if (dateBreakpoints.length && !periodUnlimited) {
     // borne basse : début du semestre min, toujours posée (« Toutes » = depuis
     // 2005, pas depuis les débuts du cinéma)
     params.set(`${dateField}.gte`, formatISODate(dateBreakpoints[minIdx]));
@@ -846,7 +849,9 @@ function refreshCardVisibility(containerId) {
     
     // Filtre local de date
     let matchesDate = true;
-    if (!isLibrary && dateBreakpoints.length && card.dataset.date) {
+    if (periodUnlimited) {
+      // « ∞ Sans limite » : aucune contrainte de date
+    } else if (!isLibrary && dateBreakpoints.length && card.dataset.date) {
       const cardDate = card.dataset.date;
       {
         const minDateStr = formatISODate(dateBreakpoints[minIdx]);
