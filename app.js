@@ -84,18 +84,23 @@ async function loadLibrary(requestGesture) {
         }
       }
       if (perm === "granted") {
-        await loadLibraryFromHandle();
-        setFileStatus("Connecté : " + libraryHandle.name);
+        try {
+          await loadLibraryFromHandle();
+          await flushPendingToFile();
+          setFileStatus("Connecté : " + libraryHandle.name, "ok");
+        } catch (e) {
+          setFileStatus(`Fichier ${libraryHandle.name} introuvable ou illisible — reconnectez-le`, "error");
+        }
         renderLibrary();
         updateLibCount();
         return;
       }
-      setFileStatus(`Fichier lié (${libraryHandle.name}) — cliquez "Connecter" pour réautoriser`);
+      setFileStatus(`Fichier lié (${libraryHandle.name}) — autorisation à renouveler`, "warn");
     } else {
-      setFileStatus("Aucun fichier connecté — cliquez \"Connecter\" ou \"Nouveau fichier\".");
+      setFileStatus("Aucun fichier connecté", "off");
     }
   } else {
-    setFileStatus("Ce navigateur ne supporte pas la connexion directe au fichier — utilisez Export/Import.");
+    setFileStatus("Ce navigateur ne permet pas de lier un fichier — utilisez Sauvegarder / Importer.", "unsupported");
   }
 
   // Pas de fichier connecté : la bibliothèque vient du cache local
@@ -133,6 +138,7 @@ async function initLibrary() {
 }
 
 async function loadLibraryFromHandle() {
+  const previous = library;
   const file = await libraryHandle.getFile();
   const text = await file.text();
   try {
@@ -144,6 +150,48 @@ async function loadLibraryFromHandle() {
   // aussi au fichier (retirées de la liste affichée, puis du fichier à la prochaine écriture).
   const deleted = getDeletedKeys();
   if (deleted.size) library = library.filter((item) => !deleted.has(libKey(item)));
+  // Films ajoutés alors que le fichier n'était pas accessible : on les garde
+  // (ils seront écrits dans le fichier par flushPendingToFile).
+  const pending = getPendingKeys();
+  if (pending.size) {
+    const inFile = new Set(library.map(libKey));
+    let cached = [];
+    try {
+      cached = JSON.parse(localStorage.getItem("cineLibraryCache") || "[]");
+    } catch (e) {}
+    const candidates = new Map();
+    [...cached, ...previous].forEach((item) => candidates.set(libKey(item), item));
+    pending.forEach((key) => {
+      if (!inFile.has(key) && !deleted.has(key) && candidates.has(key)) library.push(candidates.get(key));
+    });
+  }
+}
+
+// ---------- films en attente d'écriture dans le fichier ----------
+// Un film ajouté pendant que le fichier est inaccessible (non lié, autorisation
+// refusée, fichier déplacé) est gardé dans le navigateur et mémorisé ici, pour
+// être écrit dans le fichier dès qu'il est (re)connecté.
+function getPendingKeys() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem("cinePending") || "[]"));
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function setPendingKeys(keys) {
+  localStorage.setItem("cinePending", JSON.stringify([...keys]));
+}
+
+// Écrit les films en attente dans le fichier connecté et confirme à l'utilisateur.
+async function flushPendingToFile() {
+  const pending = getPendingKeys();
+  if (!pending.size || !libraryHandle) return;
+  const result = await saveLibraryToHandle();
+  if (result.ok) {
+    localStorage.setItem("cineLibraryCache", JSON.stringify(library));
+    toast(`✅ ${pending.size} film(s) en attente enregistré(s) dans ${libraryHandle.name}`, "success");
+  }
 }
 
 // ---------- suppressions en attente ----------
@@ -182,22 +230,34 @@ function stampMissingInsertDates() {
 // bibliothèque incomplète en mémoire n'écrase jamais le fichier.
 // Retourne { ok, added, removed } (films ajoutés au fichier / retirés du fichier).
 async function saveLibraryToHandle() {
-  if (!libraryHandle) return { ok: false };
-  const perm = await libraryHandle.requestPermission({ mode: "readwrite" });
+  if (!libraryHandle) return { ok: false, error: "aucun fichier connecté" };
+  let perm = "denied";
+  try {
+    perm = await libraryHandle.queryPermission({ mode: "readwrite" });
+    if (perm !== "granted") perm = await libraryHandle.requestPermission({ mode: "readwrite" });
+  } catch (e) {
+    // pas de geste utilisateur, ou demande refusée
+  }
   if (perm !== "granted") {
-    toast("Permission d'écriture refusée");
-    return { ok: false };
+    setFileStatus(`Fichier lié (${libraryHandle.name}) — autorisation à renouveler`, "warn");
+    return { ok: false, error: "autorisation d'écriture refusée" };
   }
 
   let fileItems = [];
-  const text = await (await libraryHandle.getFile()).text();
+  let text;
+  try {
+    text = await (await libraryHandle.getFile()).text();
+  } catch (e) {
+    setFileStatus(`Fichier ${libraryHandle.name} introuvable — reconnectez-le`, "error");
+    return { ok: false, error: "fichier introuvable (déplacé ou supprimé ?)" };
+  }
   if (text.trim()) {
     try {
       fileItems = JSON.parse(text);
       if (!Array.isArray(fileItems)) throw new Error();
     } catch (e) {
-      toast("Le fichier lié est illisible : il n'a pas été modifié");
-      return { ok: false };
+      setFileStatus(`Fichier ${libraryHandle.name} illisible (JSON invalide)`, "error");
+      return { ok: false, error: "le fichier est illisible, il n'a pas été modifié" };
     }
   }
 
@@ -219,17 +279,52 @@ async function saveLibraryToHandle() {
   library = [...merged.values()];
   stampMissingInsertDates();
 
-  const writable = await libraryHandle.createWritable();
-  await writable.write(JSON.stringify(library, null, 2));
-  await writable.close();
+  try {
+    const writable = await libraryHandle.createWritable();
+    await writable.write(JSON.stringify(library, null, 2));
+    await writable.close();
+  } catch (e) {
+    setFileStatus(`Écriture impossible dans ${libraryHandle.name}`, "error");
+    return { ok: false, error: "écriture impossible (" + e.message + ")" };
+  }
   setDeletedKeys(new Set());
+  setPendingKeys(new Set());
+  setFileStatus("Connecté : " + libraryHandle.name, "ok");
   return { ok: true, added, removed };
 }
 
+// Enregistre la bibliothèque dans le navigateur et, si un fichier est lié, dans
+// le fichier. Retourne le résultat de l'écriture fichier ({ ok: false } sans fichier).
 async function persistLibrary() {
   stampMissingInsertDates();
-  if (libraryHandle) await saveLibraryToHandle();
+  let result = { ok: false, error: "aucun fichier connecté" };
+  if (libraryHandle) result = await saveLibraryToHandle();
   localStorage.setItem("cineLibraryCache", JSON.stringify(library));
+  return result;
+}
+
+// Avant d'ajouter un film : s'assurer que le fichier est accessible. Le clic sur
+// "+" est un geste utilisateur, ce qui permet de redemander l'autorisation
+// d'accès si elle a expiré. Retourne "ok", "none" (aucun fichier lié),
+// "denied" ou "unsupported".
+async function ensureFileConnected() {
+  if (!("showOpenFilePicker" in window)) return "unsupported";
+  if (!libraryHandle) {
+    try {
+      libraryHandle = (await idbGet("libraryHandle")) || null;
+    } catch (e) {
+      libraryHandle = null;
+    }
+  }
+  if (!libraryHandle) return "none";
+  let perm = "denied";
+  try {
+    perm = await libraryHandle.queryPermission({ mode: "readwrite" });
+    if (perm !== "granted") perm = await libraryHandle.requestPermission({ mode: "readwrite" });
+  } catch (e) {}
+  if (perm === "granted") return "ok";
+  setFileStatus(`Fichier lié (${libraryHandle.name}) — autorisation à renouveler`, "warn");
+  return "denied";
 }
 
 async function addToLibrary(item) {
@@ -239,18 +334,45 @@ async function addToLibrary(item) {
   }
   const deleted = getDeletedKeys();
   if (deleted.delete(libKey(item))) setDeletedKeys(deleted);
+  const name = item.title || item.original_title || item.original_name || "Film";
+  const connection = await ensureFileConnected();
   library.push({ ...item, added_at: new Date().toISOString() });
-  await persistLibrary();
+  let result = null;
+  if (connection === "ok") {
+    result = await persistLibrary();
+  } else {
+    // Fichier inaccessible : on garde le film dans le navigateur seulement
+    // (sans redemander une seconde fois l'autorisation).
+    stampMissingInsertDates();
+    localStorage.setItem("cineLibraryCache", JSON.stringify(library));
+  }
+  if (connection !== "unsupported" && !(result && result.ok)) {
+    const pending = getPendingKeys();
+    pending.add(libKey(item));
+    setPendingKeys(pending);
+  }
   renderLibrary();
   updateLibCount();
   refreshLibraryBadges();
-  toast("Ajouté à la bibliothèque");
+
+  if (result && result.ok) {
+    toast(`✅ « ${name} » enregistré dans ${libraryHandle.name}`, "success");
+  } else if (connection === "unsupported") {
+    toast(`« ${name} » ajouté (enregistré dans ce navigateur uniquement)`);
+  } else if (connection === "none") {
+    toastError(`⚠️ « ${name} » est gardé dans le navigateur, mais aucun fichier n'est connecté.`, "Choisir le fichier", () => openSettings({ focusFile: true }));
+  } else {
+    const reason = result ? result.error : "autorisation d'accès au fichier refusée";
+    toastError(`⚠️ « ${name} » est gardé dans le navigateur, mais pas dans le fichier : ${reason}.`, "Reconnecter", () => openSettings({ focusFile: true }));
+  }
 }
 
 async function removeFromLibrary(id, mediaType) {
   const deleted = getDeletedKeys();
   deleted.add(mediaType + ":" + id);
   setDeletedKeys(deleted);
+  const pending = getPendingKeys();
+  if (pending.delete(mediaType + ":" + id)) setPendingKeys(pending);
   library = library.filter((x) => !(x.id === id && x.media_type === mediaType));
   await persistLibrary();
   renderLibrary();
@@ -1415,16 +1537,70 @@ function getFlagImg(countryCode) {
 }
 
 // ---------- UI générale ----------
-function toast(msg) {
+// kind : "" (neutre), "success" (vert) ou "error" (rouge, reste affiché).
+function toast(msg, kind = "") {
   const el = document.getElementById("toast");
   el.textContent = msg;
-  el.classList.add("show");
+  el.className = "show" + (kind ? " toast-" + kind : "");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove("show"), 2500);
+  if (kind !== "error") toast._t = setTimeout(() => el.classList.remove("show"), kind === "success" ? 3500 : 2500);
 }
 
-function setFileStatus(msg) {
-  document.getElementById("fileStatus").textContent = msg;
+// Message d'erreur qui reste affiché jusqu'à ce que l'utilisateur le ferme ou
+// clique sur l'action proposée.
+function toastError(msg, actionLabel, action) {
+  toast(msg, "error");
+  const el = document.getElementById("toast");
+  if (actionLabel) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-action";
+    btn.textContent = actionLabel;
+    btn.addEventListener("click", () => {
+      el.classList.remove("show");
+      action();
+    });
+    el.appendChild(btn);
+  }
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-close";
+  close.setAttribute("aria-label", "Fermer");
+  close.textContent = "×";
+  close.addEventListener("click", () => el.classList.remove("show"));
+  el.appendChild(close);
+}
+
+// État du fichier de la bibliothèque, affiché à trois endroits : la barre des
+// onglets (toujours visible), l'onglet bibliothèque et les paramètres.
+// state : "ok", "warn" (autorisation à renouveler), "error", "off" (aucun fichier)
+// ou "unsupported" (navigateur sans accès aux fichiers).
+let fileState = "off";
+const FILE_STATE_ICON = { ok: "🟢", warn: "🟠", error: "🔴", off: "🔴", unsupported: "⚪" };
+
+function setFileStatus(msg, state = fileState) {
+  fileState = state;
+  const icon = FILE_STATE_ICON[state] || "";
+  const status = document.getElementById("fileStatus");
+  status.textContent = icon + " " + msg;
+  status.className = "file-status-line state-" + state;
+  const settingsStatus = document.getElementById("settingsFileStatus");
+  if (settingsStatus) {
+    settingsStatus.textContent = icon + " " + msg;
+    settingsStatus.className = "file-status-line state-" + state;
+  }
+  const indicator = document.getElementById("fileIndicator");
+  if (indicator) {
+    const name = libraryHandle ? libraryHandle.name : "";
+    indicator.textContent =
+      state === "ok" ? `🟢 ${name}` :
+      state === "warn" ? `🟠 ${name} — Reconnecter` :
+      state === "error" ? "🔴 Fichier inaccessible — Reconnecter" :
+      state === "unsupported" ? "⚪ Navigateur uniquement" :
+      "🔴 Non connecté";
+    indicator.title = msg;
+    indicator.className = "file-indicator state-" + state;
+  }
   updateFileBanner();
 }
 
@@ -1448,6 +1624,24 @@ document.getElementById("bannerDismiss").addEventListener("click", () => {
   } catch (e) {}
   updateFileBanner();
 });
+
+// Indicateur de la barre des onglets : un clic renouvelle l'autorisation si elle
+// a expiré, sinon ouvre les paramètres sur la section du fichier.
+document.getElementById("fileIndicator").addEventListener("click", async () => {
+  if (fileState === "warn" && libraryHandle) {
+    await loadLibrary(true);
+    if (fileState === "ok") toast("✅ Connecté à " + libraryHandle.name, "success");
+    return;
+  }
+  openSettings({ focusFile: true });
+});
+
+// Les onglets restent collés juste sous le bandeau des filtres (lui-même fixe) :
+// leur position dépend de la hauteur de ce bandeau, qui varie avec la largeur.
+const filtersBarEl = document.getElementById("filtersBar");
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--filters-h", filtersBarEl.offsetHeight + "px");
+}).observe(filtersBarEl);
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -1695,38 +1889,74 @@ new IntersectionObserver(
   { rootMargin: "400px" }
 ).observe(document.getElementById("scrollSentinel"));
 
-document.getElementById("connectFile").addEventListener("click", async () => {
+// Connecter un fichier existant (bibliothèque, paramètres, bandeau).
+// Confirme la connexion à l'utilisateur ; retourne true si elle a réussi.
+async function connectExistingFile() {
+  let handle;
   try {
-    const [handle] = await window.showOpenFilePicker({
+    [handle] = await window.showOpenFilePicker({
       types: [{ description: "Bibliothèque Ciné", accept: { "application/json": [".json"] } }],
     });
-    libraryHandle = handle;
-    await idbSet("libraryHandle", handle);
-    await loadLibraryFromHandle();
-    setFileStatus("Connecté : " + handle.name);
-    renderLibrary();
-    updateLibCount();
   } catch (err) {
-    if (err.name !== "AbortError") toast("Erreur : " + err.message);
+    if (err.name !== "AbortError") toastError("Erreur : " + err.message);
+    return false;
   }
-});
-
-document.getElementById("newFile").addEventListener("click", async () => {
   try {
-    const handle = await window.showSaveFilePicker({
+    const perm = await handle.requestPermission({ mode: "readwrite" });
+    if (perm !== "granted") {
+      toastError("⚠️ Autorisation d'écriture refusée : le fichier n'est pas connecté.");
+      return false;
+    }
+    const text = await (await handle.getFile()).text();
+    if (text.trim()) {
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed)) throw new Error("format inattendu");
+    }
+  } catch (err) {
+    toastError(`⚠️ ${handle.name} n'est pas un fichier de bibliothèque valide : il n'a pas été connecté.`);
+    return false;
+  }
+  libraryHandle = handle;
+  await idbSet("libraryHandle", handle);
+  await loadLibraryFromHandle();
+  const hadPending = getPendingKeys().size > 0;
+  await flushPendingToFile();
+  setFileStatus("Connecté : " + handle.name, "ok");
+  renderLibrary();
+  updateLibCount();
+  refreshLibraryBadges();
+  if (!hadPending) toast(`✅ Connecté à ${handle.name} (${library.length} film(s))`, "success");
+  return true;
+}
+
+// Créer un nouveau fichier et y verser la bibliothèque actuelle.
+async function createNewFile() {
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({
       suggestedName: "cine-liste.json",
       types: [{ description: "Bibliothèque Ciné", accept: { "application/json": [".json"] } }],
     });
-    libraryHandle = handle;
-    await idbSet("libraryHandle", handle);
-    await saveLibraryToHandle();
-    setFileStatus("Connecté (nouveau) : " + handle.name);
-    renderLibrary();
-    updateLibCount();
   } catch (err) {
-    if (err.name !== "AbortError") toast("Erreur : " + err.message);
+    if (err.name !== "AbortError") toastError("Erreur : " + err.message);
+    return false;
   }
-});
+  libraryHandle = handle;
+  await idbSet("libraryHandle", handle);
+  const result = await saveLibraryToHandle();
+  renderLibrary();
+  updateLibCount();
+  if (!result.ok) {
+    toastError(`⚠️ Impossible de créer ${handle.name} : ${result.error}.`);
+    return false;
+  }
+  localStorage.setItem("cineLibraryCache", JSON.stringify(library));
+  toast(`✅ Nouveau fichier ${handle.name} créé et connecté (${library.length} film(s))`, "success");
+  return true;
+}
+
+document.getElementById("connectFile").addEventListener("click", connectExistingFile);
+document.getElementById("newFile").addEventListener("click", createNewFile);
 
 // "Sauvegarder ma sélection" : verse les films du navigateur dans cine-liste.json
 // SANS écraser ce que le fichier contient déjà (fusion par media_type + id).
@@ -1753,16 +1983,18 @@ document.getElementById("exportFile").addEventListener("click", async () => {
       await idbSet("libraryHandle", libraryHandle);
     }
     const result = await saveLibraryToHandle();
-    if (!result.ok) return;
+    if (!result.ok) {
+      toastError(`⚠️ Sauvegarde impossible : ${result.error}.`, "Reconnecter", () => openSettings({ focusFile: true }));
+      return;
+    }
     localStorage.setItem("cineLibraryCache", JSON.stringify(library));
-    setFileStatus("Connecté : " + libraryHandle.name);
     renderLibrary();
     updateLibCount();
     refreshLibraryBadges();
     const parts = [];
     if (result.added) parts.push(`${result.added} film(s) ajouté(s)`);
     if (result.removed) parts.push(`${result.removed} film(s) retiré(s)`);
-    toast((parts.length ? parts.join(", ") : "Aucun changement") + " dans " + libraryHandle.name);
+    toast("✅ " + (parts.length ? parts.join(", ") : "Aucun changement") + " dans " + libraryHandle.name, "success");
   } catch (err) {
     if (err.name !== "AbortError") toast("Erreur : " + err.message);
   }
@@ -1929,6 +2161,9 @@ function initDragAndDrop() {
   setTimeout(updateSortIndicator, 100);
 })();
 
+// Ouvre la fenêtre des paramètres (définie dans initSettings).
+let openSettings = () => {};
+
 function initSettings() {
   const settingsBtn = document.getElementById("settingsBtn");
   const settingsModal = document.getElementById("settingsModal");
@@ -1940,14 +2175,24 @@ function initSettings() {
 
   if (!settingsBtn || !settingsModal) return;
 
-  function openSettings() {
+  openSettings = function ({ focusFile = false } = {}) {
     tmdbKeyInput.value = TMDB_API_KEY;
     omdbKeyInput.value = OMDB_API_KEY;
     showKeysToggle.checked = false;
     tmdbKeyInput.type = omdbKeyInput.type = "password";
     apiKeyNotice.hidden = Boolean(TMDB_API_KEY);
     settingsModal.hidden = false;
-  }
+    const fileSection = settingsModal.querySelector(".setting-file");
+    fileSection.classList.toggle("highlight", focusFile);
+    if (focusFile) fileSection.scrollIntoView({ block: "nearest" });
+  };
+
+  // Section "Fichier de la bibliothèque"
+  const fileSupported = "showOpenFilePicker" in window;
+  document.getElementById("settingsConnectFile").hidden = !fileSupported;
+  document.getElementById("settingsNewFile").hidden = !fileSupported;
+  document.getElementById("settingsConnectFile").addEventListener("click", connectExistingFile);
+  document.getElementById("settingsNewFile").addEventListener("click", createNewFile);
 
   // Sans clé TMDB l'application ne peut rien afficher : la fenêtre s'ouvre
   // d'elle-même et ne peut pas être fermée tant qu'une clé n'est pas saisie.
@@ -1964,7 +2209,7 @@ function initSettings() {
     omdbKeyInput.type = type;
   });
 
-  settingsBtn.addEventListener("click", openSettings);
+  settingsBtn.addEventListener("click", () => openSettings());
   closeSettingsBtn.addEventListener("click", closeSettings);
 
   // Fermer en cliquant à l'extérieur de la modale

@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -135,8 +135,9 @@
     <button type="button" id="bannerDismiss" class="file-banner-dismiss">Plus tard</button>
   </div>
   <nav class="tabs">
-    <button data-tab="search" class="tab active">Filtre (<span id="searchCount">0</span>)</button>
+    <button data-tab="search" class="tab active">Films (<span id="searchCount">0</span>)</button>
     <button data-tab="library" class="tab">Ma bibliothèque (<span id="libCount">0</span>)</button>
+    <button type="button" id="fileIndicator" class="file-indicator state-off" title="Fichier de la bibliothèque">🔴 Non connecté</button>
   </nav>
 
   <section id="searchTab" class="tab-panel active">
@@ -178,6 +179,15 @@
         <p class="setting-help">Optionnelle : sert à compléter la note IMDb des films peu votés (1 000 requêtes/jour gratuites).</p>
       </div>
       <label class="setting-toggle"><input type="checkbox" id="showKeysToggle"> Afficher les clés</label>
+      <div class="setting-item setting-file">
+        <label>Fichier de la bibliothèque (films retenus) :</label>
+        <p id="settingsFileStatus" class="file-status-line state-off">🔴 Aucun fichier connecté</p>
+        <div class="setting-file-actions">
+          <button type="button" id="settingsConnectFile">📁 Choisir un fichier existant</button>
+          <button type="button" id="settingsNewFile">🆕 Créer un nouveau fichier</button>
+        </div>
+        <p class="setting-help">Pour des raisons de sécurité, le navigateur ne permet pas de taper un chemin : choisissez le fichier dans la fenêtre qui s'ouvre. Il reste ensuite connecté, et chaque film ajouté y est enregistré automatiquement (Chrome et Edge).</p>
+      </div>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn-save" id="saveSettingsBtn">Enregistrer</button>
@@ -188,4 +198,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>

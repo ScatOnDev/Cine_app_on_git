@@ -55,7 +55,11 @@ Sous **Chrome** ou **Edge**, un bandeau propose de créer un fichier `cine-liste
 - **📁 Connecter un fichier existant** : si vous avez déjà un `cine-liste.json`.
 - **Plus tard** : vous pourrez le faire depuis l'onglet *Ma bibliothèque*.
 
-Une fois le fichier lié, chaque film ajouté y est enregistré automatiquement.
+Vous pouvez aussi le faire à tout moment dans **⚙️ Paramètres → Fichier de la bibliothèque** (le navigateur n'autorise pas la saisie d'un chemin : on choisit le fichier dans la fenêtre qui s'ouvre).
+
+Une fois le fichier lié, chaque film ajouté y est enregistré automatiquement, et un message vert confirme l'enregistrement. Si le fichier est inaccessible (autorisation expirée, fichier déplacé ou abîmé), le film est gardé dans le navigateur, un message rouge le signale avec un bouton **Reconnecter**, et il sera écrit dans le fichier dès la reconnexion.
+
+Un voyant à droite des onglets indique en permanence l'état du fichier : 🟢 connecté, 🟠 autorisation à renouveler (un clic suffit), 🔴 non connecté ou inaccessible. Les onglets *Films* et *Ma bibliothèque* restent visibles en haut pendant le défilement.
 
 ---
 
