@@ -65,6 +65,11 @@ async function loadLibrary(requestGesture) {
   const supported = "showOpenFilePicker" in window;
   document.getElementById("connectFile").hidden = !supported;
   document.getElementById("newFile").hidden = !supported;
+  // « Sauvegarder ma sélection » et « Importer » ne servent que de repli aux
+  // navigateurs qui ne peuvent pas se connecter au fichier (Firefox, Safari) :
+  // ailleurs, chaque ajout est déjà écrit dans le fichier connecté.
+  document.getElementById("exportFile").hidden = supported;
+  document.querySelector(".import-label").hidden = supported;
 
   if (supported) {
     if (!libraryHandle) {

@@ -646,6 +646,7 @@ body {
 }
 
 .import-label { display: inline-block; }
+.import-label[hidden] { display: none; }
 
 #libraryTitleFilter {
   background: #0f1115;
