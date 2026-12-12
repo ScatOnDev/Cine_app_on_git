@@ -1819,14 +1819,14 @@ function loadFilters() {
   }
 }
 
+// Le choix du tri a été retiré : les résultats sont toujours classés par date
+// de sortie décroissante (les fonctions de tri ci-dessous n'agissent plus sur rien).
 function getSortBy() {
-  const el = document.getElementById("sortSegmented");
-  return el ? (el.dataset.sortBy || "date") : "date";
+  return "date";
 }
 
 function getSortDir() {
-  const el = document.getElementById("sortSegmented");
-  return el ? (el.dataset.sortDir || "desc") : "desc";
+  return "desc";
 }
 
 function setSortDir(dir) {
