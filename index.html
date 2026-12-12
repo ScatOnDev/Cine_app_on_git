@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -122,6 +122,10 @@
     </div>
 
     <div class="period-bar" id="periodBar">
+      <div class="period-extra">
+        <button type="button" class="period-all-btn period-unlimited-btn" id="periodUnlimitedBtn" title="Toutes les dates, sans limite">∞ Sans limite</button>
+        <input type="text" id="periodYearInput" class="period-year-input" placeholder="Année…" inputmode="numeric" autocomplete="off" maxlength="11" title="Une année (1979) ou une plage (1975-1985)" aria-label="Filtrer sur une année ou une plage d'années">
+      </div>
       <div class="period-cells" id="periodCells"></div>
     </div>
 
@@ -198,4 +202,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
