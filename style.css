@@ -45,10 +45,45 @@ body {
 
 .tabs {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   border-bottom: 1px solid var(--border);
   margin-bottom: 1.25rem;
+  /* Reste visible pendant le défilement, juste sous le bandeau des filtres
+     (--filters-h est mis à jour en JS selon la hauteur de ce bandeau). */
+  position: sticky;
+  top: var(--filters-h, 0px);
+  z-index: 9;
+  background: var(--bg);
 }
+
+.file-indicator {
+  margin-left: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-indicator.state-ok { border-color: var(--success); color: var(--success); }
+.file-indicator.state-warn { border-color: var(--accent); color: var(--accent); }
+.file-indicator.state-error,
+.file-indicator.state-off { border-color: var(--danger); color: var(--danger); }
+.file-indicator.state-unsupported { color: var(--text-dim); }
+
+.file-status-line { font-size: 0.8rem; margin: 0; }
+.file-status-line.state-ok { color: var(--success); }
+.file-status-line.state-warn { color: var(--accent); }
+.file-status-line.state-error,
+.file-status-line.state-off { color: var(--danger); }
+.file-status-line.state-unsupported { color: var(--text-dim); }
 
 .tab {
   background: none;
@@ -629,6 +664,39 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
+#toast.toast-success { border-color: var(--success); color: var(--success); }
+
+/* Erreur : reste affichée et cliquable jusqu'à fermeture. */
+#toast.toast-error {
+  border-color: var(--danger);
+  color: var(--text);
+  background: #2a1414;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 90vw;
+}
+
+.toast-action {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
 .translated-title {
   font-size: 0.85em;
   font-weight: normal;
@@ -1135,6 +1203,36 @@ body {
 .setting-item + .setting-item {
   margin-top: 1rem;
 }
+
+.setting-file {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.setting-file.highlight {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.5rem;
+  border-radius: 4px;
+}
+
+.setting-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.setting-file-actions button {
+  background: #0f1115;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.setting-file-actions button:hover { border-color: var(--accent); }
 
 .file-banner {
   display: flex;
