@@ -719,52 +719,52 @@ function setMediaType(value) {
   });
 }
 
+// Genres exclus : réglés dans ⚙️ Paramètres, valables pour les films et les
+// séries, et conservés d'une visite à l'autre (cineFilters.excludedGenreIds).
+let excludedGenres = new Set();
+let genresLoaded = false;
+
 async function populateGenres() {
-  const mediaType = getMediaType();
+  if (genresLoaded) return;
   const menu = document.getElementById("genreMenu");
   try {
-    const genres = await fetchGenres(mediaType);
-    // Les noms de genres des deux types (films et séries) servent aux fiches :
-    // la recherche par titre et la bibliothèque mélangent films et séries.
-    let otherGenres = [];
-    try {
-      otherGenres = await fetchGenres(mediaType === "movie" ? "tv" : "movie");
-    } catch (e) {}
-    genreNameMap = Object.fromEntries([...otherGenres, ...genres].map((g) => [g.id, g.name]));
-    menu.innerHTML = genres
+    const [movieGenres, tvGenres] = await Promise.all([
+      fetchGenres("movie"),
+      fetchGenres("tv").catch(() => []),
+    ]);
+    const byId = new Map();
+    [...tvGenres, ...movieGenres].forEach((g) => byId.set(g.id, g.name));
+    genreNameMap = Object.fromEntries(byId);
+    const sorted = [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1], "fr"));
+    menu.innerHTML = sorted
       .map(
-        (g) => `
-        <div class="genre-option" data-id="${g.id}" data-state="admitted">
-          <span>${g.name}</span>
+        ([id, name]) => `
+        <div class="genre-option" data-id="${id}" data-state="admitted" role="button" tabindex="0">
+          <span>${escapeHtml(name)}</span>
           <span class="genre-option-toggle" aria-hidden="true"></span>
         </div>`
       )
       .join("");
+    genresLoaded = sorted.length > 0;
   } catch (e) {
     menu.innerHTML = "";
   }
-  updateGenreToggleLabel();
+  renderGenreStates();
+}
+
+function renderGenreStates() {
+  document.querySelectorAll("#genreMenu .genre-option").forEach((el) => {
+    el.dataset.state = excludedGenres.has(el.dataset.id) ? "excluded" : "admitted";
+  });
 }
 
 function getExcludedGenreIds() {
-  return [...document.querySelectorAll('#genreMenu .genre-option[data-state="excluded"]')].map((el) => el.dataset.id);
+  return [...excludedGenres];
 }
 
 function setSelectedGenreIds(excludedIds) {
-  document.querySelectorAll("#genreMenu .genre-option").forEach((el) => {
-    el.dataset.state = excludedIds.includes(el.dataset.id) ? "excluded" : "admitted";
-  });
-  updateGenreToggleLabel();
-}
-
-function updateGenreToggleLabel() {
-  const toggle = document.getElementById("genreToggle");
-  const all = document.querySelectorAll("#genreMenu .genre-option");
-  const excludedCount = document.querySelectorAll('#genreMenu .genre-option[data-state="excluded"]').length;
-  const admittedCount = all.length - excludedCount;
-  // Le nombre affiché est celui des genres NON exclus (autorisés), pas des exclus.
-  if (excludedCount === 0) toggle.textContent = "Genres";
-  else toggle.textContent = `${admittedCount} genres`;
+  excludedGenres = new Set(excludedIds.map(String));
+  renderGenreStates();
 }
 
 
@@ -1984,36 +1984,27 @@ function cardMatchesQuickCountry(card, activeCountryCode) {
   const allowedLangs = langMap[activeCountryCode] || [];
   return allowedLangs.includes(lang);
 }
-const genreToggle = document.getElementById("genreToggle");
-const genreMenu = document.getElementById("genreMenu");
-function positionDropdown(toggle, menu) {
-  const rect = toggle.getBoundingClientRect();
-  menu.style.top = rect.bottom + 6 + "px";
-  menu.style.left = rect.left + "px";
-}
-
-genreToggle.addEventListener("click", () => {
-  const opening = genreMenu.hidden;
-  if (opening) positionDropdown(genreToggle, genreMenu);
-  genreMenu.hidden = !opening;
-  genreToggle.setAttribute("aria-expanded", String(opening));
-});
-genreMenu.addEventListener("click", (e) => {
-  const option = e.target.closest(".genre-option");
-  if (!option) return;
-  
-  const currentState = option.dataset.state || "admitted";
-  option.dataset.state = currentState === "admitted" ? "excluded" : "admitted";
-  
-  updateGenreToggleLabel();
+// Liste des genres dans ⚙️ Paramètres : un clic exclut ou réautorise le genre,
+// appliqué tout de suite aux résultats et mémorisé.
+function toggleGenreOption(option) {
+  const id = option.dataset.id;
+  if (excludedGenres.has(id)) excludedGenres.delete(id);
+  else excludedGenres.add(id);
+  renderGenreStates();
   saveFilters();
   search(1);
+  refreshCardVisibility("libraryResults");
+}
+const genreMenu = document.getElementById("genreMenu");
+genreMenu.addEventListener("click", (e) => {
+  const option = e.target.closest(".genre-option");
+  if (option) toggleGenreOption(option);
 });
-
-document.addEventListener("click", (e) => {
-  if (!genreMenu.hidden && !e.target.closest(".genre-filter")) {
-    genreMenu.hidden = true;
-    genreToggle.setAttribute("aria-expanded", "false");
+genreMenu.addEventListener("keydown", (e) => {
+  const option = e.target.closest(".genre-option");
+  if (option && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    toggleGenreOption(option);
   }
 });
 document.getElementById("noteMin").addEventListener("change", () => {

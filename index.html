@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -38,10 +38,6 @@
           </select>
         </div>
 
-        <div class="filter-group genre-filter">
-          <button type="button" class="genre-toggle" id="genreToggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Genres">Genres</button>
-          <div class="genre-menu" id="genreMenu" hidden></div>
-        </div>
 
 
 
@@ -116,7 +112,7 @@
     <div class="period-bar" id="periodBar">
       <div class="period-extra">
         <button type="button" class="period-all-btn period-unlimited-btn" id="periodUnlimitedBtn" title="Toutes les dates, sans limite">∞ Sans limite</button>
-        <input type="text" id="periodYearInput" class="period-year-input" placeholder="Année…" inputmode="numeric" autocomplete="off" maxlength="11" title="Une année (1979) ou une plage (1975-1985)" aria-label="Filtrer sur une année ou une plage d'années">
+        <input type="text" id="periodYearInput" class="period-year-input" placeholder="Année ou 1975-1985" inputmode="numeric" autocomplete="off" maxlength="11" title="Une année (1979) ou une plage (1975-1985)" aria-label="Filtrer sur une année ou une plage d'années">
       </div>
       <div class="period-cells" id="periodCells"></div>
     </div>
@@ -175,6 +171,11 @@
         <p class="setting-help">Optionnelle : sert à compléter la note IMDb des films peu votés (1 000 requêtes/jour gratuites).</p>
       </div>
       <label class="setting-toggle"><input type="checkbox" id="showKeysToggle"> Afficher les clés</label>
+      <div class="setting-item setting-genres">
+        <label>Genres à exclure (films et séries) :</label>
+        <div class="genre-list" id="genreMenu"></div>
+        <p class="setting-help">Cliquez sur un genre pour l'exclure (✕) ou le réautoriser (✓). Le choix est appliqué tout de suite et conservé d'une visite à l'autre.</p>
+      </div>
       <div class="setting-item setting-file">
         <label>Fichier de la bibliothèque (films retenus) :</label>
         <p id="settingsFileStatus" class="file-status-line state-off">🔴 Aucun fichier connecté</p>
@@ -194,4 +195,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
