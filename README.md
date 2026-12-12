@@ -12,11 +12,13 @@ Mon Ciné est un site web qui sert à **découvrir** des films et des séries à
 
 ### Découvrir
 - **Films ou séries** : bascule en haut de page.
-- **Note minimale** : n'afficher que ce qui est noté au-dessus d'un seuil (7 par défaut).
-- **Période** : une frise de semestres, de 2000 à aujourd'hui. Cliquez sur un ou plusieurs semestres pour choisir les sorties à explorer.
+- **Note minimale** : n'afficher que ce qui est noté au-dessus d'un seuil (aucun seuil par défaut).
+- **Période** : une frise de semestres, de 2005 à aujourd'hui (par défaut : le semestre précédent et le semestre en cours). Cliquez sur un semestre ou une année ; **Maj (Shift) + clic** étend la sélection jusqu'à la case ou l'année cliquée. Le bouton **Toutes** sélectionne toute la frise.
 - **Pays d'origine** : une barre de drapeaux (France, Royaume-Uni, Japon, Corée du Sud…). Les drapeaux se réordonnent par glisser-déposer.
 - **Genres à exclure** : décochez ce que vous ne voulez jamais voir (horreur, animation…).
 - **Tri** par note ou par date, défilement infini, et un champ pour filtrer par titre.
+
+À chaque ouverture, l'application repart sur **Films**, sans pays, sur le semestre précédent et le semestre en cours. Les genres exclus, la note minimale et le tri choisis la dernière fois sont conservés.
 
 ### Évaluer d'un coup d'œil
 Chaque fiche affiche l'affiche, le titre original et traduit, la date de sortie, la note, le synopsis (traduit en français s'il manque), la distribution et un lien vers la **bande-annonce**.
