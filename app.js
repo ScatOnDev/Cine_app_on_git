@@ -796,7 +796,11 @@ function refreshCardVisibility(containerId) {
   const retained = [];
   const others = [];
 
-  const hasActiveFilters = !isLibrary && (
+  // Recherche par titre : les filtres (pays, genres, note, période) ne
+  // s'appliquent pas, tous les résultats de la recherche sont affichés.
+  const ignoreFilters = !isLibrary && Boolean(query);
+
+  const hasActiveFilters = !isLibrary && !ignoreFilters && (
     activeQuickCountry ||
     excludedGenreIds.length > 0 ||
     noteMin > 0 ||
@@ -850,7 +854,7 @@ function refreshCardVisibility(containerId) {
       if (minIdx > 0) matchesDate = false;
     }
 
-    const passesAllFilters = !isExcludedCountry && !hasExcludedGenre && matchesNote && matchesDate;
+    const passesAllFilters = ignoreFilters || (!isExcludedCountry && !hasExcludedGenre && matchesNote && matchesDate);
 
     if (matchesTitle) {
       if (passesAllFilters) {
