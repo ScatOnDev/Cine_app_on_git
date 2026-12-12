@@ -239,10 +239,14 @@ body {
   padding: 0.4rem 1rem 0.5rem;
   display: flex;
   justify-content: center;
+  align-items: flex-end;
   overflow: hidden;
 }
 
 .period-cells {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   display: inline-flex;
   max-width: 100%;
   align-items: stretch;
@@ -331,19 +335,33 @@ body {
   font-family: inherit;
 }
 
-/* "Toutes" reste visible à gauche même quand la frise défile vers les années récentes. */
-.period-group.period-all {
-  flex-direction: row;
+/* « ∞ Sans limite » et le champ « Année… », à gauche de la frise. */
+.period-extra {
+  display: flex;
   align-items: flex-end;
   gap: 4px;
-  justify-content: flex-end;
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--panel);
-  padding-right: 4px;
+  margin-right: 8px;
+  flex-shrink: 0;
 }
 
+.period-year-input {
+  width: 6.5em;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.period-year-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.period-year-input.is-selected,
 .period-all-btn.is-selected,
 .period-cell.is-selected {
   color: hsl(45 100% 70%);
@@ -1503,7 +1521,8 @@ body {
     row-gap: 0.5rem;
   }
 
-  .period-group.period-all {
-    position: static;
+  .period-bar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
   }
 }

@@ -423,8 +423,9 @@ function updateSearchCount(count) {
   document.getElementById("searchCount").textContent = count;
 }
 
-// ---------- cases de période S1/S2 (de 2005 à aujourd'hui) ----------
-const PERIOD_START_YEAR = 2005;
+// ---------- cases de période S1/S2 (les 5 dernières années, en cours comprise) ----------
+const PERIOD_YEARS = 5;
+const PERIOD_START_YEAR = new Date().getFullYear() - (PERIOD_YEARS - 1);
 
 function buildSemesterBreakpoints() {
   const today = new Date();
@@ -463,13 +464,116 @@ let periodMinIdx = 0;
 let periodMaxIdx = 0;
 // Dernière case ou année cliquée sans Shift : point de départ d'un Shift+clic.
 let periodAnchor = { min: 0, max: 0 };
-// Bouton « ∞ Sans limite » : aucune borne de date (avant 2005 compris).
+// Bouton « ∞ Sans limite » : aucune borne de date.
 let periodUnlimited = false;
+// Champ « Année… » : { from, to } (années incluses), ou null.
+let periodCustom = null;
+
+// Champ « Année… » : une année (1979) ou une plage (1975-1985), appliquée dès
+// qu'elle est complète. Vider le champ revient à la période par défaut.
+function parseYearInput(text) {
+  const m = text.trim().match(/^(\d{4})(?:\s*[-–àa]\s*(\d{4}))?$/);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = m[2] ? Number(m[2]) : a;
+  const max = new Date().getFullYear() + 1;
+  if (a < 1880 || b < 1880 || a > max || b > max) return null;
+  return { from: Math.min(a, b), to: Math.max(a, b) };
+}
+
+// Appui long (écran tactile) sur une année ou un semestre : étend la sélection,
+// comme Shift+clic à la souris. Le clic qui suit le relâchement est ignoré.
+const LONG_PRESS_MS = 500;
+let longPressFired = false;
+
+function consumeLongPress() {
+  const fired = longPressFired;
+  longPressFired = false;
+  return fired;
+}
+
+function initLongPress(container) {
+  let timer = null;
+  let start = null;
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  container.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    const target = e.target.closest(".period-cell, .period-year-label[data-first-idx]");
+    if (!target) return;
+    longPressFired = false;
+    start = { x: e.clientX, y: e.clientY };
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      longPressFired = true;
+      if (navigator.vibrate) navigator.vibrate(15);
+      if (target.classList.contains("period-cell")) {
+        const idx = Number(target.dataset.idx);
+        selectPeriod(idx, idx, true);
+      } else {
+        selectPeriod(Number(target.dataset.firstIdx), Number(target.dataset.lastIdx), true);
+      }
+    }, LONG_PRESS_MS);
+  });
+  container.addEventListener("pointermove", (e) => {
+    // un glissement (défilement de la frise) annule l'appui long
+    if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel();
+  });
+  container.addEventListener("pointerup", cancel);
+  container.addEventListener("pointercancel", cancel);
+  // pas de menu contextuel ni de loupe pendant l'appui long
+  container.addEventListener("contextmenu", (e) => {
+    if (e.target.closest(".period-cell, .period-year-label")) e.preventDefault();
+  });
+}
+
+function initPeriodControls() {
+  initLongPress(document.getElementById("periodCells"));
+  const input = document.getElementById("periodYearInput");
+  let timer = null;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const text = input.value.trim();
+      if (!text) {
+        if (!periodCustom) return;
+        periodCustom = null;
+        setDefaultPeriod();
+        renderPeriodCells(false);
+        search(1);
+        return;
+      }
+      const range = parseYearInput(text);
+      if (!range) return; // saisie incomplète : on attend la suite
+      if (periodCustom && periodCustom.from === range.from && periodCustom.to === range.to) return;
+      periodCustom = range;
+      periodUnlimited = false;
+      renderPeriodCells(false);
+      search(1);
+    }, 300);
+  });
+  document.getElementById("periodUnlimitedBtn").addEventListener("click", () => {
+    selectPeriod(0, Math.max(dateBreakpoints.length - 1, 0), false, true);
+  });
+}
+
+// Période par défaut : semestre précédent + semestre en cours.
+function setDefaultPeriod() {
+  const lastSemIdx = Math.max(dateBreakpoints.length - 1, 0);
+  periodMaxIdx = lastSemIdx;
+  periodMinIdx = Math.max(lastSemIdx - 1, 0);
+  periodAnchor = { min: periodMinIdx, max: periodMaxIdx };
+}
 
 // Sélectionne [first, last]. Avec Shift, étend la sélection depuis le dernier
 // clic (comme dans un explorateur de fichiers) pour couvrir plusieurs années.
 function selectPeriod(first, last, extend, unlimited = false) {
   periodUnlimited = unlimited;
+  periodCustom = null;
+  document.getElementById("periodYearInput").value = "";
   if (extend) {
     periodMinIdx = Math.min(periodAnchor.min, first);
     periodMaxIdx = Math.max(periodAnchor.max, last);
@@ -485,11 +589,12 @@ function selectPeriod(first, last, extend, unlimited = false) {
 
 function initDateRange() {
   dateBreakpoints = buildSemesterBreakpoints();
+  if (!initDateRange.done) {
+    initPeriodControls();
+    initDateRange.done = true;
+  }
   // Sélection initiale = semestre précédent + semestre en cours
-  const lastSemIdx = Math.max(dateBreakpoints.length - 1, 0);
-  periodMaxIdx = lastSemIdx;
-  periodMinIdx = Math.max(lastSemIdx - 1, 0);
-  periodAnchor = { min: periodMinIdx, max: periodMaxIdx };
+  setDefaultPeriod();
   renderPeriodCells();
 }
 
@@ -521,14 +626,14 @@ function renderPeriodCells(scrollToSelection = true) {
     const lastIdx  = group.cells[group.cells.length - 1]?.idx ?? 0;
 
     // L'année est active si au moins une cellule est dans la plage sélectionnée
-    const groupHasSelected = group.cells.some(c => c.idx >= periodMinIdx && c.idx <= periodMaxIdx);
+    const groupHasSelected = !periodCustom && group.cells.some(c => c.idx >= periodMinIdx && c.idx <= periodMaxIdx);
     const yearCls = ["period-year-label", groupHasSelected ? "year-active" : ""].filter(Boolean).join(" ");
     const yearHtml = group.year
       ? `<button type="button" class="${yearCls}" data-first-idx="${firstIdx}" data-last-idx="${lastIdx}" title="${group.year}">${group.year}</button>`
       : `<span class="${yearCls}">—</span>`;
 
     const cellsHtml = group.cells.map(({ idx, label }) => {
-      const isSelected = idx >= periodMinIdx && idx <= periodMaxIdx;
+      const isSelected = !periodCustom && idx >= periodMinIdx && idx <= periodMaxIdx;
       const cls = [
         "period-cell",
         isSelected ? "is-selected" : "",
@@ -540,15 +645,9 @@ function renderPeriodCells(scrollToSelection = true) {
     html += `<div class="period-group">${yearHtml}<div class="period-group-cells">${cellsHtml}</div></div>`;
   });
 
-  // Bouton de début de frise « ∞ Sans limite » : aucune borne de date
-  // (films d'avant 2005 compris).
-  const allHtml = `<div class="period-group period-all"><button type="button" class="period-all-btn period-unlimited-btn${periodUnlimited ? " is-selected" : ""}" title="Toutes les dates, sans limite (avant 2005 compris)">∞ Sans limite</button></div>`;
-  container.innerHTML = allHtml + html;
-
-  container.querySelector(".period-unlimited-btn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    selectPeriod(0, Math.max(total - 1, 0), false, true);
-  });
+  container.innerHTML = html;
+  document.getElementById("periodUnlimitedBtn").classList.toggle("is-selected", periodUnlimited);
+  document.getElementById("periodYearInput").classList.toggle("is-selected", Boolean(periodCustom));
 
   // Shift+clic : empêcher la sélection du texte de la frise.
   container.onmousedown = (e) => {
@@ -560,6 +659,7 @@ function renderPeriodCells(scrollToSelection = true) {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const idx = Number(btn.dataset.idx);
+      if (consumeLongPress()) return;
       selectPeriod(idx, idx, e.shiftKey);
     });
   });
@@ -568,6 +668,7 @@ function renderPeriodCells(scrollToSelection = true) {
   container.querySelectorAll(".period-year-label[data-first-idx]").forEach(lbl => {
     lbl.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (consumeLongPress()) return;
       selectPeriod(Number(lbl.dataset.firstIdx), Number(lbl.dataset.lastIdx), e.shiftKey);
     });
   });
@@ -701,9 +802,11 @@ function buildDiscoverUrl(mediaType, page) {
 
   const minIdx = getPeriodMinIdx();
   const maxIdx = getPeriodMaxIdx();
-  if (dateBreakpoints.length && !periodUnlimited) {
-    // borne basse : début du semestre min, toujours posée (« Toutes » = depuis
-    // 2005, pas depuis les débuts du cinéma)
+  if (periodCustom) {
+    params.set(`${dateField}.gte`, `${periodCustom.from}-01-01`);
+    params.set(`${dateField}.lte`, `${periodCustom.to}-12-31`);
+  } else if (dateBreakpoints.length && !periodUnlimited) {
+    // borne basse : début du semestre min, toujours posée
     params.set(`${dateField}.gte`, formatISODate(dateBreakpoints[minIdx]));
     // borne haute : fin réelle du semestre max (pas son début)
     const endDate = getPeriodEndDate(maxIdx);
@@ -856,6 +959,9 @@ function refreshCardVisibility(containerId) {
     let matchesDate = true;
     if (periodUnlimited) {
       // « ∞ Sans limite » : aucune contrainte de date
+    } else if (periodCustom) {
+      const cardDate = card.dataset.date;
+      matchesDate = Boolean(cardDate) && cardDate >= `${periodCustom.from}-01-01` && cardDate <= `${periodCustom.to}-12-31`;
     } else if (!isLibrary && dateBreakpoints.length && card.dataset.date) {
       const cardDate = card.dataset.date;
       {
