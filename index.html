@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -44,6 +44,7 @@
        </div>
       </div>
       <button type="button" id="settingsBtn" class="btn-settings" title="Paramètres">⚙️</button>
+      <button type="button" id="helpBtn" class="btn-help" title="Aide : comment utiliser Mon Ciné" aria-label="Aide">?</button>
     </form>
 
     <div class="quick-countries-bar" id="quickCountriesBar">
@@ -159,7 +160,7 @@
       <button type="button" class="close-modal" id="closeSettingsBtn" aria-label="Fermer les paramètres">&times;</button>
     </div>
     <div class="modal-body">
-      <p id="apiKeyNotice" class="setting-notice" hidden>Une clé TMDB est nécessaire pour utiliser l'application. Elle est gratuite sur themoviedb.org (Paramètres → API).</p>
+      <p id="apiKeyNotice" class="setting-notice" hidden>Une clé TMDB est nécessaire pour utiliser l'application. Elle est gratuite sur themoviedb.org (Paramètres → API). <button type="button" class="link-help" data-open-help="help-key">Comment l'obtenir ?</button></p>
       <div class="setting-item">
         <label for="tmdbKeyInput">Clé API TMDB :</label>
         <input type="password" id="tmdbKeyInput" placeholder="Obligatoire" autocomplete="new-password" spellcheck="false">
@@ -192,7 +193,122 @@
   </div>
 </div>
 
+<!-- Modal d'aide -->
+<div id="helpModal" class="modal" hidden>
+  <div class="modal-content help-content" role="dialog" aria-labelledby="helpTitle">
+    <div class="modal-header">
+      <h2 id="helpTitle">❓ Aide</h2>
+      <button type="button" class="close-modal" id="closeHelpBtn" aria-label="Fermer l'aide">&times;</button>
+    </div>
+    <div class="modal-body help-body">
+      <p class="help-intro">Mon Ciné vous aide à <strong>trouver</strong> des films et des séries, puis à <strong>garder</strong> ceux qui vous intéressent dans votre bibliothèque. Tout se passe dans votre navigateur : pas de compte, pas de serveur.</p>
+
+      <nav class="help-toc" aria-label="Sommaire de l'aide">
+        <a href="#help-key">1. La clé TMDB</a>
+        <a href="#help-file">2. Mon premier fichier</a>
+        <a href="#help-use">3. Chercher des films</a>
+        <a href="#help-keep">4. Garder des films</a>
+        <a href="#help-faq">5. En cas de souci</a>
+      </nav>
+
+      <section id="help-key" class="help-section">
+        <h3>1. La clé TMDB (obligatoire, gratuite)</h3>
+        <p>Les films viennent du site The Movie Database. Il faut une « clé » pour y accéder :</p>
+        <ol>
+          <li>Créez un compte gratuit sur <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+          <li>Allez dans <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Paramètres → API</a> et demandez une clé (usage personnel).</li>
+          <li>Copiez la <strong>Clé d'API</strong> (32 caractères).</li>
+          <li>Dans Mon Ciné, cliquez sur ⚙️, collez la clé, puis <strong>Enregistrer</strong>.</li>
+        </ol>
+        <p class="help-tip">💡 La clé OMDb est facultative : elle ajoute la note IMDb des films peu connus (<a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a>).</p>
+      </section>
+
+      <section id="help-file" class="help-section">
+        <h3>2. Créer mon premier fichier de films</h3>
+        <p>Vos films retenus sont rangés dans un fichier <code>cine-liste.json</code> sur votre ordinateur. C'est <strong>votre sauvegarde</strong> : gardez-le précieusement.</p>
+
+        <h4>Avec Chrome ou Edge (recommandé)</h4>
+        <ol>
+          <li>Cliquez sur <strong>🆕 Créer un fichier vide</strong> dans le bandeau en haut de la page.<br>
+            <span class="help-dim">Pas de bandeau ? Passez par ⚙️ → <em>Fichier de la bibliothèque</em> → <strong>🆕 Créer un nouveau fichier</strong>, ou par l'onglet <em>Ma bibliothèque</em> → <strong>🆕 Nouveau fichier</strong>.</span></li>
+          <li>Une fenêtre s'ouvre : choisissez un dossier (par exemple <em>Documents</em>) et gardez le nom <code>cine-liste.json</code>.</li>
+          <li>Cliquez sur <strong>Enregistrer</strong>, puis acceptez si le navigateur demande l'autorisation de modifier le fichier.</li>
+          <li>C'est fait ! Le voyant passe au 🟢 <strong>vert</strong>. Chaque film ajouté avec <strong>+</strong> est enregistré tout seul dans le fichier.</li>
+        </ol>
+        <p class="help-action" id="helpCreateFileRow" hidden>
+          <button type="button" id="helpCreateFileBtn">🆕 Créer mon fichier maintenant</button>
+        </p>
+
+        <h4>Vous avez déjà un fichier ?</h4>
+        <p>Choisissez <strong>📁 Connecter un fichier existant</strong> et sélectionnez votre <code>cine-liste.json</code> : vos films réapparaissent.</p>
+
+        <h4>Avec Firefox ou Safari</h4>
+        <p>Ces navigateurs ne peuvent pas écrire directement dans un fichier. Ajoutez vos films, puis :</p>
+        <ul>
+          <li><strong>💾 Sauvegarder ma sélection</strong> (onglet <em>Ma bibliothèque</em>) télécharge votre <code>cine-liste.json</code>. Refaites-le après chaque ajout important.</li>
+          <li><strong>⬆ Importer</strong> recharge ce fichier, par exemple sur un autre ordinateur.</li>
+        </ul>
+
+        <details class="help-details">
+          <summary>À quoi ressemble le fichier ?</summary>
+          <p>C'est une simple liste de films, lisible avec n'importe quel éditeur de texte. Inutile de l'écrire à la main : l'application le remplit pour vous. Un fichier vide contient juste <code>[]</code>. Avec un film :</p>
+<pre><code>[
+  {
+    "id": 550,
+    "media_type": "movie",
+    "title": "Fight Club",
+    "release_date": "1999-10-15",
+    "vote_average": 8.4,
+    "added_at": "2026-12-13T08:00:00.000Z"
+  }
+]</code></pre>
+        </details>
+      </section>
+
+      <section id="help-use" class="help-section">
+        <h3>3. Chercher des films</h3>
+        <ul>
+          <li><strong>Films / Séries</strong> : choisissez ce que vous voulez voir.</li>
+          <li><strong>Notes</strong> : n'affichez que ce qui est bien noté.</li>
+          <li><strong>Drapeaux</strong> : un clic pour un pays d'origine. Glissez-les pour changer leur ordre.</li>
+          <li><strong>Frise des dates</strong> : cliquez sur un semestre ou une année. <kbd>Maj</kbd> + clic (ou appui long) pour en prendre plusieurs. Tapez <code>1979</code> ou <code>1975-1985</code> dans le champ, ou <strong>∞ Sans limite</strong>.</li>
+          <li><strong>Filtrer / Rechercher</strong> : tapez un titre.</li>
+          <li><strong>Genres à exclure</strong> : dans ⚙️, retirez ce que vous ne voulez jamais voir.</li>
+          <li>Un clic sur un <strong>acteur</strong> affiche ses autres films.</li>
+        </ul>
+      </section>
+
+      <section id="help-keep" class="help-section">
+        <h3>4. Garder des films</h3>
+        <ul>
+          <li>Le bouton <strong>+</strong> d'une fiche ajoute le film à <em>Ma bibliothèque</em>.</li>
+          <li>Un badge vert <strong>« Déjà retenu »</strong> signale ce que vous avez déjà gardé.</li>
+          <li>Le voyant à droite des onglets montre l'état du fichier :
+            🟢 connecté, 🟠 autorisation à renouveler (un clic suffit), 🔴 pas de fichier.</li>
+        </ul>
+      </section>
+
+      <section id="help-faq" class="help-section">
+        <h3>5. En cas de souci</h3>
+        <dl class="help-faq">
+          <dt>Aucun film ne s'affiche</dt>
+          <dd>Vérifiez la clé TMDB dans ⚙️ (une erreur 401 veut dire que la clé est fausse).</dd>
+          <dt>Le voyant est orange 🟠</dt>
+          <dd>Le navigateur redemande la permission : cliquez sur le voyant et acceptez.</dd>
+          <dt>Mes films ont disparu sur un autre ordinateur</dt>
+          <dd>Chaque navigateur garde sa propre copie. Connectez (ou importez) votre <code>cine-liste.json</code> pour les retrouver.</dd>
+          <dt>Pourquoi je ne peux pas taper le chemin du fichier ?</dt>
+          <dd>Par sécurité, une page web ne peut ouvrir un fichier que si vous le choisissez vous-même dans la fenêtre du navigateur.</dd>
+        </dl>
+      </section>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-save" id="helpOkBtn">J'ai compris</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
