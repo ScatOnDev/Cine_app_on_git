@@ -1151,6 +1151,197 @@ body {
   transform: scale(0.9) rotate(30deg);
 }
 
+/* Bouton d'aide « ? », à droite des Paramètres */
+.btn-help {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-dim);
+  background: none;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  margin-left: -0.4rem;
+  cursor: pointer;
+  align-self: center;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.8;
+  transition: opacity 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
+  user-select: none;
+}
+
+.btn-help:hover {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-help:active {
+  transform: scale(0.92);
+}
+
+/* Fenêtre d'aide : texte aéré, facile à lire */
+.help-content {
+  max-width: 640px;
+}
+
+.help-body {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text);
+  gap: 0;
+}
+
+.help-body a {
+  color: var(--accent);
+}
+
+.help-intro {
+  margin: 0 0 1rem;
+}
+
+.help-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.help-toc a {
+  text-decoration: none;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.help-toc a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.help-section {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 0.5rem;
+}
+
+.help-section h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
+.help-section h4 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.help-section p {
+  margin: 0 0 0.6rem;
+}
+
+.help-section ol,
+.help-section ul {
+  margin: 0 0 0.6rem;
+  padding-left: 1.3rem;
+}
+
+.help-section li {
+  margin-bottom: 0.35rem;
+}
+
+.help-dim {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.help-tip {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.help-body code,
+.help-body kbd {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+}
+
+.help-body pre {
+  margin: 0.4rem 0 0;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.help-body pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.help-action button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.help-details {
+  margin-top: 0.8rem;
+}
+
+.help-details summary {
+  cursor: pointer;
+  color: var(--text-dim);
+}
+
+.help-details[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.help-faq {
+  margin: 0;
+}
+
+.help-faq dt {
+  font-weight: 600;
+  margin-top: 0.6rem;
+}
+
+.help-faq dd {
+  margin: 0.15rem 0 0;
+  color: var(--text-dim);
+}
+
+.link-help {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Modal des Paramètres */
 .modal {
   position: fixed;

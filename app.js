@@ -2350,3 +2350,61 @@ function initSettings() {
     toast("Paramètres enregistrés !");
   });
 }
+
+// ---------- Aide (bouton « ? ») ----------
+// Indépendante du reste : elle fonctionne même sans clé TMDB, et peut s'ouvrir
+// par-dessus les paramètres (lien « Comment l'obtenir ? »).
+(function initHelp() {
+  const helpBtn = document.getElementById("helpBtn");
+  const helpModal = document.getElementById("helpModal");
+  if (!helpBtn || !helpModal) return;
+  const helpBody = helpModal.querySelector(".help-body");
+  const createRow = document.getElementById("helpCreateFileRow");
+
+  function goTo(sectionId) {
+    const target = sectionId && document.getElementById(sectionId);
+    if (target) target.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  function openHelp(sectionId) {
+    // Le raccourci « Créer mon fichier » n'a de sens que si le navigateur sait
+    // écrire dans un fichier, que l'app est prête et qu'aucun fichier n'est lié.
+    createRow.hidden = !("showSaveFilePicker" in window) || !TMDB_API_KEY || Boolean(libraryHandle);
+    helpModal.hidden = false;
+    helpBody.scrollTop = 0;
+    if (sectionId) goTo(sectionId);
+  }
+
+  function closeHelp() {
+    helpModal.hidden = true;
+  }
+
+  helpBtn.addEventListener("click", () => openHelp());
+  document.getElementById("closeHelpBtn").addEventListener("click", closeHelp);
+  document.getElementById("helpOkBtn").addEventListener("click", closeHelp);
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) closeHelp();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !helpModal.hidden) closeHelp();
+  });
+
+  // Sommaire : défilement dans la fenêtre, sans toucher à l'adresse de la page.
+  helpModal.querySelectorAll(".help-toc a").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      goTo(a.getAttribute("href").slice(1));
+    });
+  });
+
+  document.querySelectorAll("[data-open-help]").forEach((el) => {
+    el.addEventListener("click", () => openHelp(el.dataset.openHelp));
+  });
+
+  document.getElementById("helpCreateFileBtn").addEventListener("click", async () => {
+    if (await createNewFile()) {
+      createRow.hidden = true;
+      closeHelp();
+    }
+  });
+})();

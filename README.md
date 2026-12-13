@@ -35,6 +35,8 @@ Un clic sur un **acteur** affiche ses autres films, triables par note ou par dat
 
 ## Premiers pas (2 minutes)
 
+💡 Ces explications sont aussi dans l'application : cliquez sur le bouton **?** à droite de ⚙️.
+
 ### 1. Obtenir une clé TMDB (gratuite, obligatoire)
 Les données viennent de [The Movie Database](https://www.themoviedb.org/). Il faut votre propre clé :
 1. Créez un compte gratuit sur https://www.themoviedb.org/signup
