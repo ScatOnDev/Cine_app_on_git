@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -38,9 +38,9 @@
           </select>
         </div>
 
-
-
-
+        <div class="filter-group">
+          <button type="button" id="sortNoteBtn" class="sort-note-btn" aria-pressed="false" title="Classer par note, les meilleures d'abord">⭐ Trier par note</button>
+        </div>
        </div>
       </div>
       <button type="button" id="settingsBtn" class="btn-settings" title="Paramètres">⚙️</button>
@@ -270,6 +270,7 @@
         <ul>
           <li><strong>Films / Séries</strong> : choisissez ce que vous voulez voir.</li>
           <li><strong>Notes</strong> : n'affichez que ce qui est bien noté.</li>
+          <li><strong>⭐ Trier par note</strong> : un clic pour les meilleures notes d'abord, un deuxième pour les moins bonnes, un troisième pour revenir au tri par date.</li>
           <li><strong>Drapeaux</strong> : un clic pour un pays d'origine. Glissez-les pour changer leur ordre.</li>
           <li><strong>Frise des dates</strong> : cliquez sur un semestre ou une année. <kbd>Maj</kbd> + clic (ou appui long) pour en prendre plusieurs. Tapez <code>1979</code> ou <code>1975-1985</code> dans le champ, ou <strong>∞ Sans limite</strong>.</li>
           <li><strong>Filtrer / Rechercher</strong> : tapez un titre.</li>
@@ -311,4 +312,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
