@@ -16,9 +16,9 @@ Mon Ciné est un site web qui sert à **découvrir** des films et des séries à
 - **Période** : une frise des semestres des 5 dernières années, année en cours comprise (par défaut : le semestre précédent et le semestre en cours). Cliquez sur un semestre ou une année ; **Maj (Shift) + clic**, ou un **appui long** sur écran tactile, étend la sélection jusqu'à la case ou l'année cliquée. Le champ **Année ou 1975-1985** filtre sur une année (`1979`) ou une plage (`1975-1985`), dès la saisie. Le bouton **∞ Sans limite** retire toute contrainte de date.
 - **Pays d'origine** : une barre de drapeaux (France, Royaume-Uni, Japon, Corée du Sud…). Les drapeaux se réordonnent par glisser-déposer.
 - **Genres à exclure** : dans ⚙️ Paramètres, excluez ce que vous ne voulez jamais voir (horreur, animation…). Valable pour les films et les séries, et conservé d'une visite à l'autre.
-- Résultats **toujours classés par date de sortie, du plus récent au plus ancien**, défilement infini, et un champ pour rechercher par titre.
+- Résultats **classés par date de sortie, du plus récent au plus ancien**, ou **par note** avec le bouton **⭐ Trier par note** (un clic : meilleures notes d'abord ; deux : moins bonnes d'abord ; trois : retour à la date). Le tri vaut aussi pour la bibliothèque. Défilement infini, et un champ pour rechercher par titre.
 
-À chaque ouverture, l'application repart sur **Films**, sans pays, sur le semestre précédent et le semestre en cours. La note minimale choisie la dernière fois est conservée.
+À chaque ouverture, l'application repart sur **Films**, sans pays, sur le semestre précédent et le semestre en cours. La note minimale et le tri choisis la dernière fois sont conservés.
 
 ### Évaluer d'un coup d'œil
 Chaque fiche affiche l'affiche, le titre original et traduit, la date de sortie, la note, le synopsis (traduit en français s'il manque), la distribution et un lien vers la **bande-annonce**.

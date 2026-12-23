@@ -774,16 +774,7 @@ function buildDiscoverUrl(mediaType, page) {
   const noteMin = document.getElementById("noteMin").value;
   const dateField = mediaType === "movie" ? "primary_release_date" : "first_air_date";
   
-  // Tri dynamique basé sur le switch et la direction
-  const sortBy = getSortBy();
-  const sortDir = getSortDir();
-  let sort = "";
-  if (sortBy === "note") {
-    sort = `vote_average.${sortDir}`;
-  } else {
-    const field = mediaType === "movie" ? "primary_release_date" : "first_air_date";
-    sort = `${field}.${sortDir}`;
-  }
+  const sort = `${sortBy === "note" ? "vote_average" : dateField}.${sortDir}`;
 
   const params = new URLSearchParams({
     api_key: TMDB_API_KEY,
@@ -836,7 +827,12 @@ function buildApiUrl(mediaType, page) {
   return buildDiscoverUrl(mediaType, page);
 }
 
+// Numéro de la dernière recherche lancée : une réponse plus ancienne, arrivée
+// en retard (clics rapprochés), est ignorée.
+let searchSeq = 0;
+
 async function search(page = 1) {
+  const seq = ++searchSeq;
   const mediaType = getMediaType();
   const url = buildApiUrl(mediaType, page);
   const resultsEl = document.getElementById("results");
@@ -853,6 +849,7 @@ async function search(page = 1) {
     const res = await fetch(url);
     if (!res.ok) throw new Error("Erreur TMDB " + res.status);
     const data = await res.json();
+    if (seq !== searchSeq) return;
     currentPage = data.page || page;
     hasMorePages = currentPage < Math.min(data.total_pages || 1, 500);
     if (!append) {
@@ -860,14 +857,17 @@ async function search(page = 1) {
     }
     renderResults(data.results || [], mediaType, append);
   } catch (err) {
+    if (seq !== searchSeq) return;
     if (append) {
       hasMorePages = false;
     } else {
       resultsEl.innerHTML = `<p class="error">Erreur : ${err.message}</p>`;
     }
   } finally {
-    isLoadingMore = false;
-    document.getElementById("scrollLoading").hidden = true;
+    if (seq === searchSeq) {
+      isLoadingMore = false;
+      document.getElementById("scrollLoading").hidden = true;
+    }
   }
 }
 
@@ -992,25 +992,19 @@ function refreshCardVisibility(containerId) {
     }
   });
 
-  // Tri dynamique basé sur le switch de tri et sa direction
-  const currentSortBy = getSortBy();
-  const currentSortDir = getSortDir();
   const sortCards = (cardA, cardB) => {
-    if (currentSortBy === "note") {
+    if (sortBy === "note") {
+      // Une note absente ou à 0 veut dire « pas encore noté » : toujours à la fin.
       const ratingA = Number(cardA.dataset.note) || 0;
       const ratingB = Number(cardB.dataset.note) || 0;
-      if (ratingB !== ratingA) {
-        return currentSortDir === "asc" ? ratingA - ratingB : ratingB - ratingA;
+      if (ratingA !== ratingB) {
+        if (!ratingA) return 1;
+        if (!ratingB) return -1;
+        return sortDir === "asc" ? ratingA - ratingB : ratingB - ratingA;
       }
     }
-    // Tri ou repli par date de sortie
-    const dateA = cardA.dataset.date || "";
-    const dateB = cardB.dataset.date || "";
-    if (currentSortDir === "asc") {
-      return dateA.localeCompare(dateB); // le plus ancien en premier
-    } else {
-      return dateB.localeCompare(dateA); // le plus récent en premier
-    }
+    // Tri par date de sortie, ou départage à note égale : le plus récent en premier
+    return (cardB.dataset.date || "").localeCompare(cardA.dataset.date || "");
   };
 
   retained.sort(sortCards);
@@ -1819,76 +1813,24 @@ function loadFilters() {
   }
 }
 
-// Le choix du tri a été retiré : les résultats sont toujours classés par date
-// de sortie décroissante (les fonctions de tri ci-dessous n'agissent plus sur rien).
-function getSortBy() {
-  return "date";
-}
+// Tri des résultats : par date (le plus récent d'abord) par défaut, ou par note.
+// Le bouton « Note » fait défiler : meilleures notes, moins bonnes, retour à la date.
+let sortBy = "date";
+let sortDir = "desc";
 
-function getSortDir() {
-  return "desc";
-}
-
-function setSortDir(dir) {
-  const el = document.getElementById("sortSegmented");
-  if (!el) return;
-  el.dataset.sortDir = dir;
-  updateSortLabels();
-}
-
-function updateSortLabels() {
-  const el = document.getElementById("sortSegmented");
-  if (!el) return;
-  const dir = getSortDir();
-  const arrow = dir === "asc" ? " ↑" : " ↓";
-  
-  el.querySelectorAll(".sort-tab").forEach((btn) => {
-    const val = btn.dataset.value;
-    if (val === "note") {
-      btn.innerHTML = `⭐ par Note${btn.classList.contains("active") ? arrow : ""}`;
-    } else {
-      btn.innerHTML = `📅 par Date${btn.classList.contains("active") ? arrow : ""}`;
-    }
-  });
-  updateSortIndicator();
-}
-
-function updateSortIndicator() {
-  const container = document.getElementById("sortSegmented");
-  if (!container) return;
-  const activeBtn = container.querySelector(".sort-tab.active");
-  const indicator = container.querySelector(".sort-indicator");
-  if (!activeBtn || !indicator) return;
-  
-  const containerRect = container.getBoundingClientRect();
-  const btnRect = activeBtn.getBoundingClientRect();
-  
-  const left = btnRect.left - containerRect.left;
-  const width = btnRect.width;
-  
-  indicator.style.left = `${left}px`;
-  indicator.style.width = `${width}px`;
-  
-  const val = activeBtn.dataset.value;
-  if (val === "note") {
-    indicator.style.background = "var(--accent)";
-    indicator.style.boxShadow = "0 0 10px var(--accent)";
-  } else {
-    indicator.style.background = "#00d2ff";
-    indicator.style.boxShadow = "0 0 10px #00d2ff";
-  }
-}
-
-window.addEventListener("resize", updateSortIndicator);
-
-function setSortBy(value) {
-  const el = document.getElementById("sortSegmented");
-  if (!el) return;
-  el.dataset.sortBy = value;
-  el.querySelectorAll(".sort-tab").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.value === value);
-  });
-  updateSortLabels();
+function setSort(by, dir) {
+  sortBy = by === "note" ? "note" : "date";
+  sortDir = sortBy === "note" && dir === "asc" ? "asc" : "desc";
+  const btn = document.getElementById("sortNoteBtn");
+  const active = sortBy === "note";
+  btn.classList.toggle("active", active);
+  btn.setAttribute("aria-pressed", String(active));
+  btn.textContent = !active ? "⭐ Trier par note" : sortDir === "desc" ? "⭐ Note ↓" : "⭐ Note ↑";
+  btn.title = !active
+    ? "Classer par note, les meilleures d'abord"
+    : sortDir === "desc"
+      ? "Meilleures notes d'abord. Cliquer pour les moins bonnes d'abord"
+      : "Moins bonnes notes d'abord. Cliquer pour revenir au tri par date";
 }
 
 function saveFilters() {
@@ -1898,8 +1840,8 @@ function saveFilters() {
   const filters = {
     excludedGenreIds: getExcludedGenreIds(),
     noteMin: document.getElementById("noteMin").value,
-    sortBy: getSortBy(),
-    sortDir: getSortDir(),
+    sortBy,
+    sortDir,
   };
   localStorage.setItem("cineFilters", JSON.stringify(filters));
 }
@@ -1914,24 +1856,13 @@ document.querySelectorAll("[data-media-type] .segmented-btn").forEach((btn) =>
   })
 );
 
-document.querySelectorAll("#sortSegmented .sort-tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const parent = document.getElementById("sortSegmented");
-    const val = btn.dataset.value;
-    const currentVal = parent.dataset.sortBy;
-    
-    if (currentVal === val) {
-      const currentDir = getSortDir();
-      const newDir = currentDir === "desc" ? "asc" : "desc";
-      setSortDir(newDir);
-    } else {
-      setSortBy(val);
-      setSortDir("desc");
-    }
-    saveFilters();
-    search(1);
-    refreshCardVisibility("libraryResults");
-  });
+document.getElementById("sortNoteBtn").addEventListener("click", () => {
+  if (sortBy !== "note") setSort("note", "desc");
+  else if (sortDir === "desc") setSort("note", "asc");
+  else setSort("date", "desc");
+  saveFilters();
+  search(1);
+  refreshCardVisibility("libraryResults");
 });
 
 document.querySelectorAll(".quick-country-btn").forEach((btn) => {
@@ -2257,8 +2188,7 @@ function initDragAndDrop() {
   setMediaType("movie");
   restoreCountryOrder();
   initDragAndDrop();
-  setSortBy(saved.sortBy === "note" ? "note" : "date");
-  setSortDir(saved.sortDir === "asc" ? "asc" : "desc");
+  setSort(saved.sortBy, saved.sortDir);
   await populateGenres();
   initDateRange();
   setSelectedGenreIds(Array.isArray(saved.excludedGenreIds) ? saved.excludedGenreIds : []);
@@ -2269,8 +2199,6 @@ function initDragAndDrop() {
   await initLibrary();
   initSettings();
   search(1);
-  updateSortIndicator();
-  setTimeout(updateSortIndicator, 100);
 })();
 
 // Ouvre la fenêtre des paramètres (définie dans initSettings).
