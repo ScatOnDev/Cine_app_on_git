@@ -13,6 +13,7 @@ Mon Ciné est un site web qui sert à **découvrir** des films et des séries à
 ### Découvrir
 - **Films ou séries** : bascule en haut de page.
 - **Note minimale** : n'afficher que ce qui est noté au-dessus d'un seuil (aucun seuil par défaut).
+- **Pays et dates** : le bouton **🌍** affiche ou masque un bandeau unique qui réunit les drapeaux et la frise des dates. Il est masqué à chaque ouverture ; le bouton rappelle le pays et la période choisis.
 - **Période** : une frise des semestres des 5 dernières années, année en cours comprise (par défaut : le semestre précédent et le semestre en cours). Cliquez sur un semestre ou une année ; **Maj (Shift) + clic**, ou un **appui long** sur écran tactile, étend la sélection jusqu'à la case ou l'année cliquée. Le champ **Année ou 1975-1985** filtre sur une année (`1979`) ou une plage (`1975-1985`), dès la saisie. Le bouton **∞ Sans limite** retire toute contrainte de date.
 - **Pays d'origine** : une barre de drapeaux (France, Royaume-Uni, Japon, Corée du Sud…). Les drapeaux se réordonnent par glisser-déposer.
 - **Genres à exclure** : dans ⚙️ Paramètres, excluez ce que vous ne voulez jamais voir (horreur, animation…). Valable pour les films et les séries, et conservé d'une visite à l'autre.

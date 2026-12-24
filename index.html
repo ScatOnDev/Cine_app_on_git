@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -41,12 +41,18 @@
         <div class="filter-group">
           <button type="button" id="sortNoteBtn" class="sort-note-btn" aria-pressed="false" title="Classer par note, les meilleures d'abord">⭐ Trier par note</button>
         </div>
+
+        <div class="filter-group">
+          <button type="button" id="originDateBtn" class="origin-date-btn" aria-expanded="false" aria-controls="originDatePanel" title="Afficher ou masquer les pays et les dates">🌍 <span id="originDateSummary">Pays et dates</span> <span class="origin-date-chevron" aria-hidden="true">▾</span></button>
+        </div>
        </div>
       </div>
       <button type="button" id="settingsBtn" class="btn-settings" title="Paramètres">⚙️</button>
       <button type="button" id="helpBtn" class="btn-help" title="Aide : comment utiliser Mon Ciné" aria-label="Aide">?</button>
     </form>
 
+    <!-- Pays et dates : un seul bandeau, masqué par défaut (bouton #originDateBtn) -->
+    <div id="originDatePanel" hidden>
     <div class="quick-countries-bar" id="quickCountriesBar">
       <button type="button" class="quick-country-btn" data-code="FR">
         <img src="https://flagcdn.com/fr.svg" alt="France">
@@ -116,6 +122,7 @@
         <input type="text" id="periodYearInput" class="period-year-input" placeholder="Année ou 1975-1985" inputmode="numeric" autocomplete="off" maxlength="11" title="Une année (1979) ou une plage (1975-1985)" aria-label="Filtrer sur une année ou une plage d'années">
       </div>
       <div class="period-cells" id="periodCells"></div>
+    </div>
     </div>
 
   </div>
@@ -271,6 +278,7 @@
           <li><strong>Films / Séries</strong> : choisissez ce que vous voulez voir.</li>
           <li><strong>Notes</strong> : n'affichez que ce qui est bien noté.</li>
           <li><strong>⭐ Trier par note</strong> : un clic pour les meilleures notes d'abord, un deuxième pour les moins bonnes, un troisième pour revenir au tri par date.</li>
+          <li><strong>🌍 Pays et dates</strong> : ce bouton affiche ou masque les drapeaux et la frise des dates. Il indique toujours le pays et la période choisis.</li>
           <li><strong>Drapeaux</strong> : un clic pour un pays d'origine. Glissez-les pour changer leur ordre.</li>
           <li><strong>Frise des dates</strong> : cliquez sur un semestre ou une année. <kbd>Maj</kbd> + clic (ou appui long) pour en prendre plusieurs. Tapez <code>1979</code> ou <code>1975-1985</code> dans le champ, ou <strong>∞ Sans limite</strong>.</li>
           <li><strong>Filtrer / Rechercher</strong> : tapez un titre.</li>
@@ -312,4 +320,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
