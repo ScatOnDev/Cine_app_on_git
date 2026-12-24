@@ -213,6 +213,33 @@ body {
   border-radius: 4px;
 }
 
+.genre-option[hidden],
+.quick-country-btn[hidden],
+.banned-chips[hidden],
+.banned-chip[hidden] { display: none; }
+
+.banned-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.banned-chip {
+  background: none;
+  border: 1px solid var(--danger);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.7rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.banned-chip:hover { background: rgba(255, 255, 255, 0.06); }
+
+.banned-clear,
+#bannedNoticeMore { border-color: var(--border); }
+
 .genre-option:hover { background: rgba(255, 255, 255, 0.06); }
 
 .genre-option span:not(.genre-option-toggle) { flex: 1; }
