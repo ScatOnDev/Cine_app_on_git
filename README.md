@@ -17,6 +17,7 @@ Mon Ciné est un site web qui sert à **découvrir** des films et des séries à
 - **Période** : une frise des semestres des 5 dernières années, année en cours comprise (par défaut : le semestre précédent et le semestre en cours). Cliquez sur un semestre ou une année ; **Maj (Shift) + clic**, ou un **appui long** sur écran tactile, étend la sélection jusqu'à la case ou l'année cliquée. Le champ **Année ou 1975-1985** filtre sur une année (`1979`) ou une plage (`1975-1985`), dès la saisie. Le bouton **∞ Sans limite** retire toute contrainte de date.
 - **Pays d'origine** : une barre de drapeaux (France, Royaume-Uni, Japon, Corée du Sud…). Les drapeaux se réordonnent par glisser-déposer.
 - **Genres à exclure** : dans ⚙️ Paramètres, excluez ce que vous ne voulez jamais voir (horreur, animation…). Valable pour les films et les séries, et conservé d'une visite à l'autre.
+- **Pays à bannir** : dans ⚙️ Paramètres, cherchez un pays dans la liste complète et cliquez dessus pour ne plus voir ses films ni ses séries. Un film est masqué dès qu'un de ses pays de production est banni, coproductions comprises. La recherche par titre et la bibliothèque ne sont pas concernées. Le choix est conservé d'une visite à l'autre.
 - Résultats **classés par date de sortie, du plus récent au plus ancien**, ou **par note** avec le bouton **⭐ Trier par note** (un clic : meilleures notes d'abord ; deux : moins bonnes d'abord ; trois : retour à la date). Le tri vaut aussi pour la bibliothèque. Défilement infini, et un champ pour rechercher par titre.
 
 À chaque ouverture, l'application repart sur **Films**, sans pays, sur le semestre précédent et le semestre en cours. La note minimale et le tri choisis la dernière fois sont conservés.
@@ -74,7 +75,7 @@ Il n'y a **pas de compte ni de serveur** : tout reste chez vous.
 
 | Quoi | Où c'est stocké |
 |---|---|
-| Clés API, filtres, ordre des drapeaux | Dans le navigateur (`localStorage`) |
+| Clés API, filtres, pays bannis, ordre des drapeaux | Dans le navigateur (`localStorage`) |
 | Bibliothèque | Dans le navigateur, et dans votre fichier `cine-liste.json` s'il est connecté |
 
 Boutons de l'onglet *Ma bibliothèque* :

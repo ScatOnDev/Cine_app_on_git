@@ -770,6 +770,118 @@ function setSelectedGenreIds(excludedIds) {
 
 
 
+// ---------- pays bannis (⚙️ Paramètres) ----------
+// Tous les codes pays ISO 3166-1, plus ceux que TMDB garde pour les pays
+// disparus (URSS, Yougoslavie…). Les noms viennent du navigateur.
+const COUNTRY_CODES = (
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
+  "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR " +
+  "GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP " +
+  "KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ " +
+  "NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW " +
+  "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ " +
+  "UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW"
+).split(" ");
+const FORMER_COUNTRIES = {
+  AN: "Antilles néerlandaises",
+  BU: "Birmanie (avant 1989)",
+  CS: "Serbie-et-Monténégro",
+  SU: "Union soviétique (URSS)",
+  TP: "Timor oriental (avant 2002)",
+  XC: "Tchécoslovaquie",
+  XG: "Allemagne de l'Est (RDA)",
+  XI: "Irlande du Nord",
+  YU: "Yougoslavie",
+  ZR: "Zaïre",
+};
+// Autres façons courantes de chercher un pays (en plus du nom français,
+// du nom anglais et du code).
+const COUNTRY_ALIASES = {
+  AE: "EAU",
+  CD: "RDC Zaïre",
+  GB: "Angleterre Écosse Pays de Galles Grande-Bretagne UK",
+  MM: "Birmanie",
+  NL: "Hollande",
+  US: "USA Amérique",
+};
+
+// « Côte d’Ivoire » se trouve aussi en tapant « cote d'ivoire » ou « cote d ivoire ».
+function normalizeCountry(text) {
+  return normalizeText(text).replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function buildCountryList() {
+  const fr = new Intl.DisplayNames(["fr"], { type: "region" });
+  const nameOf = (code) => fr.of(code).replace("R.A.S. chinoise de ", "");
+  const en = new Intl.DisplayNames(["en"], { type: "region" });
+  const current = COUNTRY_CODES.map((code) => ({
+    code,
+    name: nameOf(code),
+    search: normalizeCountry(`${nameOf(code)} ${en.of(code)} ${COUNTRY_ALIASES[code] || ""}`),
+  }));
+  const former = Object.entries(FORMER_COUNTRIES).map(([code, name]) => ({
+    code,
+    name,
+    search: normalizeCountry(name),
+  }));
+  return [...current, ...former].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+const BANNED_COUNTRIES_KEY = "cineBannedCountries";
+let bannedCountries = loadBannedCountries();
+
+function loadBannedCountries() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BANNED_COUNTRIES_KEY));
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+// Un film est écarté dès qu'un de ses pays (ceux affichés sur sa fiche) est
+// banni. TMDB ne sait pas exclure un pays et ne donne les pays d'un film que
+// dans sa fiche détaillée : la carte reste masquée en attendant, pour ne pas
+// apparaître puis disparaître.
+function isCardBanned(card) {
+  if (!bannedCountries.size) return false;
+  if (!card.dataset.detailsReady) return true;
+  return card.dataset.countries.split(",").some((code) => bannedCountries.has(code));
+}
+
+// Des pages entières peuvent être masquées par les pays bannis : on charge la
+// suite tant que l'écran n'est pas rempli, avec une limite pour ne pas
+// parcourir tout le catalogue.
+const MAX_EMPTY_PAGES = 5;
+let emptyPagesLoaded = 0;
+let lastVisibleCount = 0;
+
+function continueAfterBans() {
+  const notice = document.getElementById("bannedNotice");
+  const cards = [...document.querySelectorAll("#results .card")];
+  if (!bannedCountries.size || !cards.length) {
+    notice.hidden = true;
+    return;
+  }
+  if (isLoadingMore || cards.some((card) => !card.dataset.detailsReady)) return;
+
+  const visibleCount = cards.filter((card) => card.style.display !== "none").length;
+  if (visibleCount !== lastVisibleCount) emptyPagesLoaded = 0;
+  lastVisibleCount = visibleCount;
+
+  const sentinel = document.getElementById("scrollSentinel");
+  const nearEnd = sentinel.offsetParent !== null && sentinel.getBoundingClientRect().top < window.innerHeight + 400;
+  const limitReached = emptyPagesLoaded >= MAX_EMPTY_PAGES;
+  if (hasMorePages && nearEnd && !limitReached) {
+    notice.hidden = true;
+    emptyPagesLoaded++;
+    search(currentPage + 1);
+    return;
+  }
+  notice.hidden = !((hasMorePages && limitReached) || (!hasMorePages && !visibleCount));
+  document.getElementById("bannedNoticeMore").hidden = !hasMorePages;
+}
+
 function buildDiscoverUrl(mediaType, page) {
   const excludedGenreIds = getExcludedGenreIds();
   const noteMin = document.getElementById("noteMin").value;
@@ -842,6 +954,9 @@ async function search(page = 1) {
   if (!append) {
     resultsEl.innerHTML = '<p class="loading">Recherche…</p>';
     hasMorePages = true;
+    emptyPagesLoaded = 0;
+    lastVisibleCount = 0;
+    document.getElementById("bannedNotice").hidden = true;
   }
   isLoadingMore = true;
   document.getElementById("scrollLoading").hidden = !append;
@@ -868,6 +983,7 @@ async function search(page = 1) {
     if (seq === searchSeq) {
       isLoadingMore = false;
       document.getElementById("scrollLoading").hidden = true;
+      continueAfterBans();
     }
   }
 }
@@ -943,6 +1059,8 @@ function refreshCardVisibility(containerId) {
       isExcludedCountry = !cardMatchesQuickCountry(card, activeQuickCountry);
     }
     
+    const isBanned = !isLibrary && isCardBanned(card);
+
     let hasExcludedGenre = false;
     if (!isLibrary && excludedGenreIds.length && card.dataset.genres) {
       const cardGenres = card.dataset.genres.split(",").map(Number);
@@ -980,7 +1098,7 @@ function refreshCardVisibility(containerId) {
       matchesDate = false;
     }
 
-    const passesAllFilters = ignoreFilters || (!isExcludedCountry && !hasExcludedGenre && matchesNote && matchesDate);
+    const passesAllFilters = ignoreFilters || (!isExcludedCountry && !isBanned && !hasExcludedGenre && matchesNote && matchesDate);
 
     if (matchesTitle) {
       if (passesAllFilters) {
@@ -1473,6 +1591,14 @@ async function enrichQuality(card, data) {
   qualityEl.hidden = false;
 }
 
+// Les pays de la carte sont connus (ou introuvables) : on peut décider de
+// l'afficher ou non.
+function markDetailsReady(card) {
+  card.dataset.detailsReady = "1";
+  refreshCardVisibility(card.closest("#results") ? "results" : "libraryResults");
+  if (card.closest("#results")) continueAfterBans();
+}
+
 async function enrichCard(card, id, mediaType, existingOverview) {
   try {
     const data = await getDetails(id, mediaType);
@@ -1496,7 +1622,7 @@ async function enrichCard(card, id, mediaType, existingOverview) {
     } else if (data.origin_country && data.origin_country.length) {
       card.dataset.countries = data.origin_country.join(",");
     }
-    refreshCardVisibility(card.closest("#results") ? "results" : "libraryResults");
+    markDetailsReady(card);
 
     // Affiche le pays de production avec son drapeau (SVG de flagcdn.com)
     let countryText = "";
@@ -1664,6 +1790,7 @@ async function enrichCard(card, id, mediaType, existingOverview) {
     await enrichQuality(card, data);
   } catch (e) {
     // pas grave si l'enrichissement (acteurs/bande-annonce) échoue
+    if (!card.dataset.detailsReady) markDetailsReady(card);
   }
 }
 
@@ -1977,6 +2104,110 @@ genreMenu.addEventListener("keydown", (e) => {
     toggleGenreOption(option);
   }
 });
+
+// Liste des pays dans ⚙️ Paramètres : même principe que les genres, avec un
+// champ de recherche et le rappel des pays bannis au-dessus de la liste.
+(function initBannedCountries() {
+  const countries = buildCountryList();
+  const list = document.getElementById("countryList");
+  const input = document.getElementById("countrySearch");
+  const chips = document.getElementById("bannedChips");
+  const flag = (code) => (FORMER_COUNTRIES[code] ? "" : getFlagImg(code).replace("<img ", '<img loading="lazy" '));
+
+  list.innerHTML = countries
+    .map(
+      ({ code, name }) => `
+      <div class="genre-option" data-code="${code}" role="button" tabindex="0">
+        <span>${flag(code)}${escapeHtml(name)}</span>
+        <span class="genre-option-toggle" aria-hidden="true"></span>
+      </div>`
+    )
+    .join("");
+  const options = [...list.querySelectorAll(".genre-option")];
+
+  function render() {
+    options.forEach((el) => {
+      const banned = bannedCountries.has(el.dataset.code);
+      el.dataset.state = banned ? "excluded" : "admitted";
+      el.setAttribute("aria-pressed", String(banned));
+    });
+    const banned = countries.filter((c) => bannedCountries.has(c.code));
+    chips.hidden = !banned.length;
+    chips.innerHTML =
+      banned
+        .map(
+          ({ code, name }) =>
+            `<button type="button" class="banned-chip" data-code="${code}" title="Réautoriser">${escapeHtml(name)} ✕</button>`
+        )
+        .join("") +
+      (banned.length > 1 ? '<button type="button" class="banned-chip banned-clear" data-clear>Tout réautoriser</button>' : "");
+    // Le drapeau d'un pays banni n'a plus d'utilité dans la barre rapide.
+    document.querySelectorAll(".quick-country-btn").forEach((btn) => {
+      btn.hidden = bannedCountries.has(btn.dataset.code);
+    });
+  }
+
+  function apply(next) {
+    bannedCountries = next;
+    localStorage.setItem(BANNED_COUNTRIES_KEY, JSON.stringify([...next]));
+    render();
+    if (!TMDB_API_KEY) return;
+    if (activeQuickCountry && next.has(activeQuickCountry)) {
+      activeQuickCountry = null;
+      updateQuickCountriesUI();
+      refreshCardVisibility("libraryResults");
+      search(1);
+      return;
+    }
+    emptyPagesLoaded = 0;
+    refreshCardVisibility("results");
+    continueAfterBans();
+  }
+
+  function toggle(code) {
+    const next = new Set(bannedCountries);
+    if (!next.delete(code)) next.add(code);
+    apply(next);
+  }
+
+  function filterList() {
+    const query = normalizeCountry(input.value);
+    let found = 0;
+    options.forEach((el, i) => {
+      const { code, search: text } = countries[i];
+      const match = text.includes(query) || code.toLowerCase() === query;
+      el.hidden = !match;
+      if (match) found++;
+    });
+    document.getElementById("countryNoMatch").hidden = found > 0;
+    list.scrollTop = 0;
+  }
+
+  input.addEventListener("input", filterList);
+  list.addEventListener("click", (e) => {
+    const option = e.target.closest(".genre-option");
+    if (option) toggle(option.dataset.code);
+  });
+  list.addEventListener("keydown", (e) => {
+    const option = e.target.closest(".genre-option");
+    if (option && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      toggle(option.dataset.code);
+    }
+  });
+  chips.addEventListener("click", (e) => {
+    const chip = e.target.closest(".banned-chip");
+    if (!chip) return;
+    if ("clear" in chip.dataset) apply(new Set());
+    else toggle(chip.dataset.code);
+  });
+  document.getElementById("bannedNoticeMore").addEventListener("click", () => {
+    emptyPagesLoaded = 0;
+    continueAfterBans();
+  });
+  render();
+})();
+
 document.getElementById("noteMin").addEventListener("change", () => {
   saveFilters();
   search(1);
@@ -1995,7 +2226,9 @@ document.getElementById("libraryTitleFilter").addEventListener("input", () =>
 );
 new IntersectionObserver(
   (entries) => {
-    if (entries[0].isIntersecting && hasMorePages && !isLoadingMore) {
+    if (bannedCountries.size) {
+      if (entries[0].isIntersecting) continueAfterBans();
+    } else if (entries[0].isIntersecting && hasMorePages && !isLoadingMore) {
       search(currentPage + 1);
     }
   },
