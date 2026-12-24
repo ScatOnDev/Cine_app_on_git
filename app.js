@@ -839,14 +839,14 @@ function loadBannedCountries() {
   }
 }
 
-// Un film est écarté dès qu'un de ses pays (ceux affichés sur sa fiche) est
-// banni. TMDB ne sait pas exclure un pays et ne donne les pays d'un film que
+// Un film est écarté si tous ses pays (ceux affichés sur sa fiche) sont bannis :
+// une coproduction avec un pays non banni reste visible. TMDB ne sait pas exclure un pays et ne donne les pays d'un film que
 // dans sa fiche détaillée : la carte reste masquée en attendant, pour ne pas
 // apparaître puis disparaître.
 function isCardBanned(card) {
   if (!bannedCountries.size) return false;
   if (!card.dataset.detailsReady) return true;
-  return card.dataset.countries.split(",").some((code) => bannedCountries.has(code));
+  return card.dataset.countries.split(",").every((code) => bannedCountries.has(code));
 }
 
 // Des pages entières peuvent être masquées par les pays bannis : on charge la
