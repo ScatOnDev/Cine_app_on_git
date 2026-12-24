@@ -1069,7 +1069,8 @@ body {
 }
 
 /* ---------- Bouton de tri par note ---------- */
-.sort-note-btn {
+.sort-note-btn,
+.origin-date-btn {
   background: #0f1115;
   border: 1px solid var(--border);
   color: var(--text);
@@ -1083,11 +1084,23 @@ body {
   cursor: pointer;
 }
 
-.sort-note-btn:hover { border-color: var(--accent); }
+.sort-note-btn:hover,
+.origin-date-btn:hover { border-color: var(--accent); }
 
-.sort-note-btn.active {
+.sort-note-btn.active,
+.origin-date-btn.active {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Bouton « Pays et dates » : ouvre le bandeau des drapeaux et de la frise */
+.origin-date-chevron {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+
+.origin-date-btn[aria-expanded="true"] .origin-date-chevron {
+  transform: rotate(180deg);
 }
 
 /* Bouton des Paramètres */

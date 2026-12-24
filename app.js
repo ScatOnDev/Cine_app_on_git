@@ -648,6 +648,7 @@ function renderPeriodCells(scrollToSelection = true) {
   container.innerHTML = html;
   document.getElementById("periodUnlimitedBtn").classList.toggle("is-selected", periodUnlimited);
   document.getElementById("periodYearInput").classList.toggle("is-selected", Boolean(periodCustom));
+  updateOriginDateSummary();
 
   // Shift+clic : empêcher la sélection du texte de la frise.
   container.onmousedown = (e) => {
@@ -1884,7 +1885,45 @@ function updateQuickCountriesUI() {
   document.querySelectorAll(".quick-country-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.code === activeQuickCountry);
   });
+  updateOriginDateSummary();
 }
+
+// ---------- bandeau « Pays et dates » (masqué à chaque ouverture) ----------
+function formatSelectedPeriod() {
+  if (periodUnlimited) return "Toutes les dates";
+  if (periodCustom) {
+    const { from, to } = periodCustom;
+    return from === to ? String(from) : `${from}-${to}`;
+  }
+  const first = dateBreakpoints[periodMinIdx];
+  const last = dateBreakpoints[periodMaxIdx];
+  if (!first || !last) return "";
+  // Années entières : « 2026 » ou « 2024-2026 » plutôt que « S1 2026 – S2 2026 »
+  if (first.getMonth() < 6 && last.getMonth() >= 6) {
+    const from = first.getFullYear();
+    const to = last.getFullYear();
+    return from === to ? String(from) : `${from}-${to}`;
+  }
+  const start = formatStartBreakpoint(periodMinIdx);
+  return periodMinIdx === periodMaxIdx ? start : `${start} – ${formatStartBreakpoint(periodMaxIdx)}`;
+}
+
+// Le bouton rappelle les choix en cours, visibles même bandeau masqué.
+function updateOriginDateSummary() {
+  const countryBtn = document.querySelector(".quick-country-btn.active");
+  const country = countryBtn ? countryBtn.querySelector("span").textContent : "Tous pays";
+  const period = formatSelectedPeriod();
+  document.getElementById("originDateSummary").textContent = period ? `${country} · ${period}` : country;
+  document.getElementById("originDateBtn").classList.toggle("active", Boolean(countryBtn));
+}
+
+document.getElementById("originDateBtn").addEventListener("click", (e) => {
+  const panel = document.getElementById("originDatePanel");
+  panel.hidden = !panel.hidden;
+  e.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+  // La frise n'a pas pu défiler jusqu'à la sélection tant qu'elle était masquée.
+  if (!panel.hidden) renderPeriodCells();
+});
 
 function cardMatchesQuickCountry(card, activeCountryCode) {
   if (card.dataset.countries) {
