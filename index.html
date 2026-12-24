@@ -194,7 +194,7 @@
         <input type="search" id="countrySearch" placeholder="🔍 Chercher un pays…" autocomplete="off" spellcheck="false">
         <div class="genre-list" id="countryList"></div>
         <p class="setting-help" id="countryNoMatch" hidden>Aucun pays ne correspond.</p>
-        <p class="setting-help">Cliquez sur un pays pour le bannir (✕) ou le réautoriser (✓). Un film est masqué dès qu'un de ses pays de production est banni, coproductions comprises. La recherche par titre et votre bibliothèque ne sont pas concernées.</p>
+        <p class="setting-help">Cliquez sur un pays pour le bannir (✕) ou le réautoriser (✓). Un film est masqué quand tous ses pays de production sont bannis. Une coproduction avec un pays non banni reste visible. La recherche par titre et votre bibliothèque ne sont pas concernées.</p>
       </div>
       <div class="setting-item setting-file">
         <label>Fichier de la bibliothèque (films retenus) :</label>
@@ -295,7 +295,7 @@
           <li><strong>Frise des dates</strong> : cliquez sur un semestre ou une année. <kbd>Maj</kbd> + clic (ou appui long) pour en prendre plusieurs. Tapez <code>1979</code> ou <code>1975-1985</code> dans le champ, ou <strong>∞ Sans limite</strong>.</li>
           <li><strong>Filtrer / Rechercher</strong> : tapez un titre.</li>
           <li><strong>Genres à exclure</strong> : dans ⚙️, retirez ce que vous ne voulez jamais voir.</li>
-          <li><strong>Pays à bannir</strong> : dans ⚙️, cherchez un pays et cliquez dessus pour ne plus voir ses films ni ses séries.</li>
+          <li><strong>Pays à bannir</strong> : dans ⚙️, cherchez un pays et cliquez dessus pour masquer ses films et séries. Les coproductions avec un pays non banni restent visibles.</li>
           <li>Un clic sur un <strong>acteur</strong> affiche ses autres films.</li>
         </ul>
       </section>
@@ -333,4 +333,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
