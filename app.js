@@ -590,7 +590,6 @@ function selectPeriod(first, last, extend, unlimited = false) {
     periodAnchor = { min: first, max: last };
   }
   renderPeriodCells(false);
-  saveFilters();
   search(1);
 }
 
@@ -1996,26 +1995,65 @@ function setLibrarySort(value) {
   document.getElementById("librarySort").value = librarySort;
 }
 
-function saveFilters() {
-  // Seuls les genres exclus, la note minimale et les tris sont repris à
-  // l'ouverture suivante. Films/Séries, pays et période repartent toujours de
-  // leurs valeurs par défaut (voir init()).
-  const filters = {
-    excludedGenreIds: getExcludedGenreIds(),
-    noteMin: document.getElementById("noteMin").value,
-    sortBy,
-    sortDir,
-    librarySort,
-  };
-  localStorage.setItem("cineFilters", JSON.stringify(filters));
+// Enregistre un réglage dans le navigateur. Un échec (stockage plein ou bloqué)
+// est signalé, au lieu de laisser croire que le choix est conservé.
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    toastError("⚠️ Réglage non enregistré : le stockage du navigateur est plein ou bloqué.");
+    return;
+  }
+  requestDurableStorage();
 }
+
+// Demande au navigateur de ne pas effacer les données du site quand il manque
+// de place. Une seule fois par visite : Firefox pose la question à l'utilisateur.
+let durableStorageAsked = false;
+async function requestDurableStorage() {
+  if (durableStorageAsked || !navigator.storage?.persist) return;
+  durableStorageAsked = true;
+  try {
+    if (!(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch (e) {}
+}
+
+// Seuls les genres exclus, la note minimale et les tris sont repris à
+// l'ouverture suivante. Films/Séries, pays et période repartent toujours de
+// leurs valeurs par défaut (voir init()). On n'écrit que ce qui vient de
+// changer : le reste a pu être modifié dans un autre onglet.
+function saveFilters(changes) {
+  saveSetting("cineFilters", { ...loadFilters(), ...changes });
+}
+
+function restoreFilters() {
+  const saved = loadFilters() || {};
+  setSort(saved.sortBy, saved.sortDir);
+  setLibrarySort(saved.librarySort || `${sortBy}-${sortDir}`);
+  setSelectedGenreIds(Array.isArray(saved.excludedGenreIds) ? saved.excludedGenreIds : []);
+  document.getElementById("noteMin").value = saved.noteMin || "";
+}
+
+// Genres exclus ou pays bannis modifiés dans un autre onglet : on les reprend
+// ici, pour que cet onglet ne réécrive pas l'ancienne liste par-dessus.
+window.addEventListener("storage", (e) => {
+  if (e.key === "cineFilters") {
+    setSelectedGenreIds(loadFilters()?.excludedGenreIds || []);
+  } else if (e.key === BANNED_COUNTRIES_KEY) {
+    bannedCountries = loadBannedCountries();
+    renderBannedCountries();
+  } else {
+    return;
+  }
+  refreshCardVisibility("results");
+  continueAfterBans();
+});
 
 document.querySelectorAll("[data-media-type] .segmented-btn").forEach((btn) =>
   btn.addEventListener("click", async () => {
     if (btn.classList.contains("active")) return;
     setMediaType(btn.dataset.value);
     await populateGenres();
-    saveFilters();
     search(1);
   })
 );
@@ -2025,14 +2063,14 @@ document.getElementById("sortNoteBtn").addEventListener("click", () => {
   else if (sortDir === "desc") setSort("note", "asc");
   else setSort("date", "desc");
   setLibrarySort(sortBy === "note" ? `note-${sortDir}` : libraryDateSort);
-  saveFilters();
+  saveFilters({ sortBy, sortDir, librarySort });
   search(1);
   refreshCardVisibility("libraryResults");
 });
 
 document.getElementById("librarySort").addEventListener("change", (e) => {
   setLibrarySort(e.target.value);
-  saveFilters();
+  saveFilters({ librarySort });
   refreshCardVisibility("libraryResults");
 });
 
@@ -2045,7 +2083,6 @@ document.querySelectorAll(".quick-country-btn").forEach((btn) => {
       activeQuickCountry = code;
     }
     updateQuickCountriesUI();
-    saveFilters();
     search(1);
     refreshCardVisibility("libraryResults");
   });
@@ -2131,7 +2168,7 @@ function toggleGenreOption(option) {
   if (excludedGenres.has(id)) excludedGenres.delete(id);
   else excludedGenres.add(id);
   renderGenreStates();
-  saveFilters();
+  saveFilters({ excludedGenreIds: getExcludedGenreIds() });
   search(1);
   refreshCardVisibility("libraryResults");
 }
@@ -2150,6 +2187,7 @@ genreMenu.addEventListener("keydown", (e) => {
 
 // Liste des pays dans ⚙️ Paramètres : même principe que les genres, avec un
 // champ de recherche et le rappel des pays bannis au-dessus de la liste.
+let renderBannedCountries = () => {};
 (function initBannedCountries() {
   const countries = buildCountryList();
   const list = document.getElementById("countryList");
@@ -2192,7 +2230,7 @@ genreMenu.addEventListener("keydown", (e) => {
 
   function apply(next) {
     bannedCountries = next;
-    localStorage.setItem(BANNED_COUNTRIES_KEY, JSON.stringify([...next]));
+    saveSetting(BANNED_COUNTRIES_KEY, [...next]);
     render();
     if (!TMDB_API_KEY) return;
     if (activeQuickCountry && next.has(activeQuickCountry)) {
@@ -2248,11 +2286,12 @@ genreMenu.addEventListener("keydown", (e) => {
     emptyPagesLoaded = 0;
     continueAfterBans();
   });
+  renderBannedCountries = render;
   render();
 })();
 
-document.getElementById("noteMin").addEventListener("change", () => {
-  saveFilters();
+document.getElementById("noteMin").addEventListener("change", (e) => {
+  saveFilters({ noteMin: e.target.value });
   search(1);
 });
 // Les listeners de période sont gérés directement dans renderPeriodCells()
@@ -2490,6 +2529,9 @@ function initDragAndDrop() {
 // ---------- init ----------
 (async function init() {
   await loadEnv();
+  // Avant tout chargement réseau : un clic pendant l'attente ne doit pas
+  // partir de réglages vides (et les enregistrer à la place des vrais).
+  restoreFilters();
   if (!TMDB_API_KEY) {
     // Premier lancement sans clé : la fenêtre des paramètres s'ouvre, et la
     // page se recharge d'elle-même une fois la clé enregistrée.
@@ -2499,16 +2541,11 @@ function initDragAndDrop() {
   // À chaque ouverture : Films, aucun pays, semestre précédent + semestre en
   // cours. Genres exclus, note minimale et tri reprennent le dernier choix ;
   // au tout premier lancement, aucun filtre (ni note, ni genre exclu).
-  const saved = loadFilters() || {};
   setMediaType("movie");
   restoreCountryOrder();
   initDragAndDrop();
-  setSort(saved.sortBy, saved.sortDir);
-  setLibrarySort(saved.librarySort || `${sortBy}-${sortDir}`);
   await populateGenres();
   initDateRange();
-  setSelectedGenreIds(Array.isArray(saved.excludedGenreIds) ? saved.excludedGenreIds : []);
-  document.getElementById("noteMin").value = saved.noteMin || "";
   activeQuickCountry = null;
   updateQuickCountriesUI();
   
