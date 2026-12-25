@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Ciné</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 
 <div class="filters-bar" id="filtersBar">
   <form id="filters">
@@ -153,6 +153,20 @@
   <section id="libraryTab" class="tab-panel">
     <div class="lib-toolbar">
       <input type="text" id="libraryTitleFilter" placeholder="Filtrer par titre…" autocomplete="off">
+      <select id="librarySort" aria-label="Trier la bibliothèque" title="Trier la bibliothèque">
+        <optgroup label="Date de sortie">
+          <option value="date-desc">📅 Sortie : récents d'abord</option>
+          <option value="date-asc">📅 Sortie : anciens d'abord</option>
+        </optgroup>
+        <optgroup label="Date d'ajout">
+          <option value="added-desc">➕ Ajout : derniers ajoutés</option>
+          <option value="added-asc">➕ Ajout : premiers ajoutés</option>
+        </optgroup>
+        <optgroup label="Note">
+          <option value="note-desc">⭐ Note : meilleures d'abord</option>
+          <option value="note-asc">⭐ Note : moins bonnes d'abord</option>
+        </optgroup>
+      </select>
       <button id="connectFile" type="button">📁 Connecter cine-liste.json</button>
       <button id="newFile" type="button">🆕 Nouveau fichier</button>
       <button id="exportFile" type="button">💾 Sauvegarder ma sélection</button>
@@ -304,6 +318,7 @@
         <h3>4. Garder des films</h3>
         <ul>
           <li>Le bouton <strong>+</strong> d'une fiche ajoute le film à <em>Ma bibliothèque</em>.</li>
+          <li>Dans <em>Ma bibliothèque</em>, le menu de tri classe vos films par <strong>date de sortie</strong>, par <strong>date d'ajout</strong> ou par <strong>note</strong>, dans les deux sens.</li>
           <li>Un badge vert <strong>« Déjà retenu »</strong> signale ce que vous avez déjà gardé.</li>
           <li>Le voyant à droite des onglets montre l'état du fichier :
             🟢 connecté, 🟠 autorisation à renouveler (un clic suffit), 🔴 pas de fichier.</li>
@@ -333,4 +348,4 @@
 <div id="toast"></div>
 
 <script src="config.js?v=5"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>

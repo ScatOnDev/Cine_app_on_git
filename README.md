@@ -31,6 +31,7 @@ Un clic sur un **acteur** affiche ses autres films, triables par note ou par dat
 
 ### Garder
 - Le bouton **+** d'une fiche l'ajoute à votre **bibliothèque** (onglet *Ma bibliothèque*), avec sa date d'ajout.
+- Dans la bibliothèque, un menu trie vos films par **date de sortie**, **date d'ajout** ou **note**, dans les deux sens. Le choix est conservé d'une visite à l'autre.
 - Dans les résultats de recherche, un badge vert **« Déjà retenu »** signale les films que vous avez déjà mis de côté.
 
 ---
