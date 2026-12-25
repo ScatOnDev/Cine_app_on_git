@@ -1656,6 +1656,7 @@ async function enrichCard(card, id, mediaType, existingOverview) {
       const countryNames = {
         "US": "États-Unis",
         "FR": "France",
+        "BE": "Belgique",
         "GB": "Royaume-Uni",
         "JP": "Japon",
         "KR": "Corée du Sud",
@@ -2143,6 +2144,7 @@ function cardMatchesQuickCountry(card, activeCountryCode) {
   const lang = card.dataset.lang;
   const langMap = {
     "FR": ["fr"],
+    "BE": ["fr", "nl"],
     "GB": ["en"],
     "ES": ["es"],
     "IT": ["it"],
