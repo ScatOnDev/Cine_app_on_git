@@ -411,7 +411,14 @@ function renderLibrary() {
   library
     .slice()
     .reverse()
-    .forEach((item) => el.appendChild(renderCard(item, item.media_type, true)));
+    .forEach((item) => {
+      const card = renderCard(item, item.media_type, true);
+      card.dataset.added = item.added_at || "";
+      // Position dans la bibliothèque : départage les films ajoutés à la même
+      // date (les entrées anciennes ont toutes été datées du même instant).
+      card.dataset.rank = String(library.indexOf(item));
+      el.appendChild(card);
+    });
   refreshCardVisibility("libraryResults");
 }
 
@@ -1111,19 +1118,34 @@ function refreshCardVisibility(containerId) {
     }
   });
 
+  // La bibliothèque a son propre tri (menu #librarySort).
+  const [by, dir] = isLibrary ? librarySort.split("-") : [sortBy, sortDir];
+
+  // Une date absente est toujours placée à la fin, quel que soit le sens.
+  const compareDates = (a = "", b = "", direction = "desc") => {
+    if (a === b) return 0;
+    if (!a) return 1;
+    if (!b) return -1;
+    return direction === "asc" ? a.localeCompare(b) : b.localeCompare(a);
+  };
+
   const sortCards = (cardA, cardB) => {
-    if (sortBy === "note") {
+    if (by === "added") {
+      const rankDiff = Number(cardA.dataset.rank) - Number(cardB.dataset.rank);
+      return compareDates(cardA.dataset.added, cardB.dataset.added, dir) || (dir === "asc" ? rankDiff : -rankDiff);
+    }
+    if (by === "note") {
       // Une note absente ou à 0 veut dire « pas encore noté » : toujours à la fin.
       const ratingA = Number(cardA.dataset.note) || 0;
       const ratingB = Number(cardB.dataset.note) || 0;
       if (ratingA !== ratingB) {
         if (!ratingA) return 1;
         if (!ratingB) return -1;
-        return sortDir === "asc" ? ratingA - ratingB : ratingB - ratingA;
+        return dir === "asc" ? ratingA - ratingB : ratingB - ratingA;
       }
     }
     // Tri par date de sortie, ou départage à note égale : le plus récent en premier
-    return (cardB.dataset.date || "").localeCompare(cardA.dataset.date || "");
+    return compareDates(cardA.dataset.date, cardB.dataset.date, by === "date" ? dir : "desc");
   };
 
   retained.sort(sortCards);
@@ -1961,8 +1983,21 @@ function setSort(by, dir) {
       : "Moins bonnes notes d'abord. Cliquer pour revenir au tri par date";
 }
 
+// Tri de la bibliothèque : « critère-sens ». Le menu ne change que la
+// bibliothèque ; le bouton « Note » s'applique aussi à elle, puis lui rend son
+// dernier tri par date.
+const LIBRARY_SORTS = ["date-desc", "date-asc", "added-desc", "added-asc", "note-desc", "note-asc"];
+let librarySort = "date-desc";
+let libraryDateSort = "date-desc";
+
+function setLibrarySort(value) {
+  librarySort = LIBRARY_SORTS.includes(value) ? value : "date-desc";
+  if (!librarySort.startsWith("note")) libraryDateSort = librarySort;
+  document.getElementById("librarySort").value = librarySort;
+}
+
 function saveFilters() {
-  // Seuls les genres exclus, la note minimale et le tri sont repris à
+  // Seuls les genres exclus, la note minimale et les tris sont repris à
   // l'ouverture suivante. Films/Séries, pays et période repartent toujours de
   // leurs valeurs par défaut (voir init()).
   const filters = {
@@ -1970,6 +2005,7 @@ function saveFilters() {
     noteMin: document.getElementById("noteMin").value,
     sortBy,
     sortDir,
+    librarySort,
   };
   localStorage.setItem("cineFilters", JSON.stringify(filters));
 }
@@ -1988,8 +2024,15 @@ document.getElementById("sortNoteBtn").addEventListener("click", () => {
   if (sortBy !== "note") setSort("note", "desc");
   else if (sortDir === "desc") setSort("note", "asc");
   else setSort("date", "desc");
+  setLibrarySort(sortBy === "note" ? `note-${sortDir}` : libraryDateSort);
   saveFilters();
   search(1);
+  refreshCardVisibility("libraryResults");
+});
+
+document.getElementById("librarySort").addEventListener("change", (e) => {
+  setLibrarySort(e.target.value);
+  saveFilters();
   refreshCardVisibility("libraryResults");
 });
 
@@ -2461,6 +2504,7 @@ function initDragAndDrop() {
   restoreCountryOrder();
   initDragAndDrop();
   setSort(saved.sortBy, saved.sortDir);
+  setLibrarySort(saved.librarySort || `${sortBy}-${sortDir}`);
   await populateGenres();
   initDateRange();
   setSelectedGenreIds(Array.isArray(saved.excludedGenreIds) ? saved.excludedGenreIds : []);

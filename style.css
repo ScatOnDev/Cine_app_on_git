@@ -710,6 +710,17 @@ body {
 .import-label { display: inline-block; }
 .import-label[hidden] { display: none; }
 
+#librarySort {
+  background: #0f1115;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 #libraryTitleFilter {
   background: #0f1115;
   border: 1px solid var(--border);
